@@ -32,6 +32,11 @@ const Crash = () => {
 	// Throttled multiplier for UI (not every frame)
 	const [currentMultiplier, setCurrentMultiplier] = useState(1.0);
 	const [hasCashedOut, setHasCashedOut] = useState(false);
+	const [hasPlacedBet, setHasPlacedBet] = useState(false);
+
+	// Camera bounds exposed by CrashGame so CSS overlay can align with Three.js
+	const [cameraTop, setCameraTop] = useState(3.5);
+	const [cameraBottom, setCameraBottom] = useState(0.8);
 
 	const gameRef = useRef<CrashGame | null>(null);
 	const roundStartedRef = useRef(false);
@@ -48,33 +53,38 @@ const Crash = () => {
 
 	const handleSceneInit = (manager: SceneManager) => {
 		const game = new CrashGame(manager);
-		
+
 		// Wire up game callbacks
 		game.onStateChange = (state) => {
 			if (state === 'crashed') {
 				setGameStatus('crashed');
 			}
 		};
-		
+
 		game.onMultiplier = (mult) => {
 			currentMultiplierRef.current = mult;
 			const now = performance.now();
 			// Throttle: update React state only if delta > 0.02 or 100ms elapsed
-			if (Math.abs(mult - currentMultiplier) > 0.02 || (now - lastMultiplierUpdateRef.current) > 100) {
+			if (Math.abs(mult - currentMultiplierRef.current) > 0.02 || (now - lastMultiplierUpdateRef.current) > 100) {
 				setCurrentMultiplier(mult);
 				lastMultiplierUpdateRef.current = now;
 			}
 		};
-		
+
 		game.onCrash = () => {
 			setCurrentMultiplier(game.getCrashPoint());
 		};
-		
+
+		game.onCameraUpdate = (top, bottom) => {
+			setCameraTop(top);
+			setCameraBottom(bottom);
+		};
+
 		gameRef.current = game;
 	};
 
 	const handlePlaceBet = () => {
-		if (gameStatus === "idle" && !hasPlacedBet) {
+		if ((gameStatus === "idle" || gameStatus === "crashed") && !hasPlacedBet) {
 			setHasPlacedBet(true);
 			console.log(`Placed bet of ${betAmount}`);
 		}
@@ -155,11 +165,10 @@ const Crash = () => {
 		}
 	}, [gameStatus]);
 
-	// Betting locked during starting and running (NOT during crashed - allow early bet)
-	const isBettingLocked = gameStatus !== "idle";
-	const [hasPlacedBet, setHasPlacedBet] = useState(false);
+	// Betting locked only during active round phases
+	const isBettingLocked = gameStatus === "running" || gameStatus === "starting";
 
-	const mainButtonText = () => {
+	const mainButtonText = (): string => {
 		if (gameStatus === "idle" || gameStatus === "starting" || gameStatus === "crashed") {
 			if (hasPlacedBet && gameStatus !== "crashed") return "Bet Placed";
 			return "Place Bet";
@@ -169,6 +178,7 @@ const Crash = () => {
 			if (!hasPlacedBet) return "Waiting for next round";
 			return `Cashout @ ${currentMultiplier.toFixed(2)}x`;
 		}
+		return "Place Bet";
 	};
 
 	const mainButtonAction = gameStatus === "running" && hasPlacedBet ? handleCashout : handlePlaceBet;
@@ -283,17 +293,16 @@ const Crash = () => {
 						{/* 3D Canvas */}
 						<GameCanvas onSceneInit={handleSceneInit} cameraType="orthographic" className="absolute inset-0" />
 
-						{/* Y-Axis Chart Overlay (Right Side) */}
-						<div className="absolute right-0 top-0 bottom-0 w-16 pointer-events-none flex flex-col justify-between py-10 opacity-40">
-							{[5, 4, 3, 2, 1].map((val, i) => {
-								const highestScale = Math.max(5, Math.ceil(currentMultiplier + 1));
-								const step = highestScale / 5;
-								const labelValue = (step * val).toFixed(2);
-
+						{/* Y-Axis Chart Overlay — aligned to camera world bounds */}
+						<div className="absolute right-0 top-0 bottom-0 w-16 pointer-events-none flex flex-col justify-between py-2 opacity-50">
+							{[1, 0.75, 0.5, 0.25, 0].map((fraction) => {
+								const worldY = cameraBottom + fraction * (cameraTop - cameraBottom);
+								if (worldY < 1) return null;
+								const label = worldY >= 10 ? worldY.toFixed(0) : worldY.toFixed(1);
 								return (
-								<div key={i} className="flex relative items-center justify-end pr-2 text-xs font-mono text-gray-500">
-									<div className="absolute left-0 right-8 border-t border-dashed border-gray-600"></div>
-									{labelValue}x
+								<div key={fraction} className="flex relative items-center justify-end pr-2 text-xs font-mono text-gray-500">
+									<div className="absolute left-0 right-8 border-t border-dashed border-gray-700/40"></div>
+									{label}x
 								</div>
 							)})}
 						</div>

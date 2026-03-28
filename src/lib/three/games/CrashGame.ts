@@ -15,7 +15,7 @@ export class CrashGame {
     private rocket: THREE.Sprite;
 
     // Buffer geometry for efficient updates
-    private maxPoints: number = 1000;
+    private maxPoints: number = 2000;
     private positions: Float32Array;
     private pointCount: number = 0;
 
@@ -24,7 +24,12 @@ export class CrashGame {
     private particleVelocities: THREE.Vector3[] = [];
     private explosionTime: number = 0;
 
-    // Game state (ALL logic moved here)
+    // Axes and grid
+    private axisLines: THREE.LineSegments | null = null;
+    private gridLines: THREE.LineSegments | null = null;
+    private readonly gridLevels = [1, 2, 3, 5, 10, 20, 50, 100];
+
+    // Game state
     private state: CrashGameState = 'idle';
     private startTime: number = 0;
     private crashPoint: number = 1.0;
@@ -32,6 +37,11 @@ export class CrashGame {
     private growthSpeed: number;
     private houseEdge: number;
     private maxMultiplier: number;
+
+    // Dynamic camera state (1 world unit = 1 second on X, 1 world unit = 1x on Y)
+    private visibleTimeMax: number = 10;
+    private visibleMultMax: number = 3;
+    private containerAspect: number = 16 / 9;
 
     // Crash anticipation
     private anticipationActive: boolean = false;
@@ -41,35 +51,39 @@ export class CrashGame {
     public onCrash?: () => void;
     public onMultiplier?: (mult: number) => void;
     public onStateChange?: (state: CrashGameState) => void;
+    public onCameraUpdate?: (top: number, bottom: number) => void;
+
+    // Arrow function so the stored reference always has correct `this`
+    private resizeCallback = () => { this.applyCamera(); };
 
     constructor(manager: SceneManager, config: CrashGameConfig = {}) {
         this.manager = manager;
         this.houseEdge = config.houseEdge ?? 0.01;
-        this.maxMultiplier = config.maxMultiplier ?? 20;
+        this.maxMultiplier = config.maxMultiplier ?? 100;
         this.growthSpeed = config.growthSpeed ?? 0.08;
 
         // Exponential curve line with pre-allocated buffer
         this.positions = new Float32Array(this.maxPoints * 3);
-        const material = new THREE.LineBasicMaterial({
+        const lineMat = new THREE.LineBasicMaterial({
             color: 0x00ffcc,
             linewidth: 2,
         });
-        const geometry = new THREE.BufferGeometry();
-        geometry.setAttribute('position', new THREE.BufferAttribute(this.positions, 3));
-        geometry.setDrawRange(0, 0);
-        this.line = new THREE.Line(geometry, material);
-        this.line.frustumCulled = false; // Prevent flickering
+        const lineGeo = new THREE.BufferGeometry();
+        lineGeo.setAttribute('position', new THREE.BufferAttribute(this.positions, 3));
+        lineGeo.setDrawRange(0, 0);
+        this.line = new THREE.Line(lineGeo, lineMat);
+        this.line.frustumCulled = false;
         this.manager.scene.add(this.line);
 
-        // Rocket Sprite with procedural texture (no external dependencies)
+        // Rocket Sprite with procedural texture
         const rocketTexture = this.createRocketTexture();
         const rocketMat = new THREE.SpriteMaterial({
             map: rocketTexture,
             color: 0xffffff,
         });
         this.rocket = new THREE.Sprite(rocketMat);
-        this.rocket.scale.set(1.5, 1.5, 1);
-        this.rocket.position.set(0, 0, 0);
+        this.rocket.scale.set(0.8, 0.8, 1);
+        this.rocket.position.set(0, 1, 0);
         this.manager.scene.add(this.rocket);
 
         // Explosion Particles
@@ -84,11 +98,11 @@ export class CrashGame {
             pPos[i * 3 + 2] = 0;
 
             const angle = Math.random() * Math.PI * 2;
-            const speed = Math.random() * 6 + 3;
+            const speed = Math.random() * 3 + 1.5;
             this.particleVelocities.push(new THREE.Vector3(
                 Math.cos(angle) * speed,
                 Math.sin(angle) * speed,
-                (Math.random() - 0.5) * 4
+                (Math.random() - 0.5) * 1.5
             ));
 
             const color = new THREE.Color();
@@ -105,7 +119,7 @@ export class CrashGame {
         pGeo.setAttribute('color', new THREE.BufferAttribute(pColors, 3));
 
         const pMat = new THREE.PointsMaterial({
-            size: 0.4,
+            size: 0.15,
             vertexColors: true,
             transparent: true,
             opacity: 0,
@@ -115,8 +129,23 @@ export class CrashGame {
         this.particles = new THREE.Points(pGeo, pMat);
         this.manager.scene.add(this.particles);
 
-        // Register update loop with SceneManager
+        // Axes: vertical at x=0, horizontal baseline at y=1
+        const axisVerts = new Float32Array([
+            0, 0.5,  0,   0, 200, 0,   // vertical line at x=0
+           -1, 1,    0, 200,   1, 0,   // horizontal baseline at multiplier=1x
+        ]);
+        const axisGeo = new THREE.BufferGeometry();
+        axisGeo.setAttribute('position', new THREE.BufferAttribute(axisVerts, 3));
+        this.axisLines = new THREE.LineSegments(
+            axisGeo,
+            new THREE.LineBasicMaterial({ color: 0x3a3a4a, transparent: true, opacity: 0.7 })
+        );
+        this.axisLines.frustumCulled = false;
+        this.manager.scene.add(this.axisLines);
+
+        // Register update loop and resize callback
         this.manager.addUpdateable(this.update);
+        this.manager.addResizeCallback(this.resizeCallback);
 
         this.reset();
     }
@@ -128,9 +157,8 @@ export class CrashGame {
         const ctx = canvas.getContext('2d');
 
         if (ctx) {
-            // Rocket body (pointing up-right at 45 degrees)
             ctx.translate(32, 32);
-            ctx.rotate(-Math.PI / 4); // Point toward top-right
+            ctx.rotate(-Math.PI / 4);
 
             // Main body
             ctx.fillStyle = '#ffffff';
@@ -173,16 +201,96 @@ export class CrashGame {
         return texture;
     }
 
+    // Direct data coordinates: 1 world unit = 1 second, 1 world unit = 1x multiplier
+    private timeToWorld(time: number, multiplier: number): THREE.Vector3 {
+        return new THREE.Vector3(time, multiplier, 0);
+    }
+
+    private applyCamera() {
+        const cam = this.manager.camera;
+        if (!(cam instanceof THREE.OrthographicCamera)) return;
+
+        const el = this.manager.renderer.domElement.parentElement;
+        if (el && el.clientWidth > 0 && el.clientHeight > 0) {
+            this.containerAspect = el.clientWidth / el.clientHeight;
+        }
+
+        // Base bounds in data space
+        let left = -0.5;
+        let right = this.visibleTimeMax + 2;
+        let bottom = 0.8;
+        let top = this.visibleMultMax + 0.5;
+
+        // Expand narrower dimension to match container aspect ratio
+        const dataAspect = (right - left) / (top - bottom);
+        if (dataAspect < this.containerAspect) {
+            const extra = (this.containerAspect * (top - bottom) - (right - left)) / 2;
+            left -= extra;
+            right += extra;
+        } else {
+            const extra = ((right - left) / this.containerAspect - (top - bottom)) / 2;
+            bottom -= extra;
+            top += extra;
+        }
+
+        cam.left = left;
+        cam.right = right;
+        cam.bottom = bottom;
+        cam.top = top;
+        cam.zoom = 1;
+        cam.updateProjectionMatrix();
+
+        const cx = (left + right) / 2;
+        const cy = (bottom + top) / 2;
+        cam.position.set(cx, cy, 10);
+        cam.lookAt(cx, cy, 0);
+
+        this.onCameraUpdate?.(top, bottom);
+    }
+
+    private rebuildGrid() {
+        if (this.gridLines) {
+            this.manager.scene.remove(this.gridLines);
+            this.gridLines.geometry.dispose();
+            (this.gridLines.material as THREE.Material).dispose();
+            this.gridLines = null;
+        }
+
+        const levels = this.gridLevels.filter(v => v >= 1 && v <= this.visibleMultMax * 1.1);
+        const verts: number[] = [];
+        for (const level of levels) {
+            verts.push(-1, level, 0,  this.visibleTimeMax + 4, level, 0);
+        }
+        if (verts.length === 0) return;
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts), 3));
+        this.gridLines = new THREE.LineSegments(
+            geo,
+            new THREE.LineDashedMaterial({
+                color: 0x252535,
+                dashSize: 0.3,
+                gapSize: 0.2,
+                transparent: true,
+                opacity: 0.8,
+            })
+        );
+        this.gridLines.computeLineDistances();
+        this.gridLines.frustumCulled = false;
+        this.manager.scene.add(this.gridLines);
+    }
+
     public reset() {
         this.state = 'idle';
         this.pointCount = 0;
         this.line.geometry.setDrawRange(0, 0);
         this.line.geometry.attributes.position.needsUpdate = true;
 
-        this.rocket.position.set(0, 0, 0);
+        this.rocket.position.set(0, 1, 0);
         this.rocket.visible = true;
         this.rocket.material.color.setHex(0xffffff);
         this.rocket.material.opacity = 1;
+        this.rocket.material.rotation = Math.PI / 4;
 
         // Reset particles
         this.explosionTime = 0;
@@ -196,38 +304,20 @@ export class CrashGame {
         this.anticipationActive = false;
         this.shakeOffset.set(0, 0, 0);
 
-        // Fixed camera setup for orthographic view
-        // Chart shows: X = 0 to 20 seconds, Y = 0 to 10x multiplier
-        if (this.manager.camera instanceof THREE.OrthographicCamera) {
-            const cam = this.manager.camera;
-            
-            // Set bounds to show the full chart area with some padding
-            cam.left = -1;
-            cam.right = 22;      // 20 seconds + padding
-            cam.bottom = -1;     
-            cam.top = 12;        // 10x multiplier + padding
-            cam.zoom = 1;
-            cam.updateProjectionMatrix();
-            
-            // Position camera at center of view and look at scene
-            cam.position.set(
-                (cam.left + cam.right) / 2,
-                (cam.bottom + cam.top) / 2,
-                10
-            );
-            cam.lookAt(0, 0, 0);
-        }
+        // Reset dynamic camera state
+        this.visibleTimeMax = 10;
+        this.visibleMultMax = 3;
+        this.applyCamera();
+        this.rebuildGrid();
     }
 
     public start() {
-        // Generate crash point with improved formula
         const r = Math.random();
         const instantCrash = Math.random() < this.houseEdge;
 
         if (instantCrash) {
             this.crashPoint = 1.0;
         } else {
-            // Improved distribution: more low multipliers, capped high end
             const rawCrash = 1 / (1 - r);
             this.crashPoint = Math.max(1.01, Math.min(rawCrash * 0.99, this.maxMultiplier));
         }
@@ -240,11 +330,12 @@ export class CrashGame {
 
         this.onStateChange?.('running');
 
-        // Add starting point
+        // Add starting point at chart origin
         this.addPoint(0, 1.0);
     }
 
-    public update(dt: number) {
+    // Arrow function to preserve `this` when passed to addUpdateable
+    public update = (dt: number) => {
         if (this.state === 'running') {
             const elapsed = (performance.now() - this.startTime) / 1000;
 
@@ -258,9 +349,24 @@ export class CrashGame {
                 return;
             }
 
-            // Add point to curve (throttle to ~60 points per second max)
+            // Dynamic camera: always keep rocket visible
+            const prevTimeMax = this.visibleTimeMax;
+            const prevMultMax = this.visibleMultMax;
+            this.visibleTimeMax = Math.max(10, elapsed + 2);
+            this.visibleMultMax = Math.max(3, this.currentMultiplier * 1.25);
+            if (
+                this.visibleTimeMax !== prevTimeMax ||
+                Math.abs(this.visibleMultMax - prevMultMax) > 0.05
+            ) {
+                this.applyCamera();
+                const newCount = this.gridLevels.filter(v => v <= this.visibleMultMax * 1.1).length;
+                const oldCount = this.gridLevels.filter(v => v <= prevMultMax * 1.1).length;
+                if (newCount !== oldCount) this.rebuildGrid();
+            }
+
+            // Add point to curve (~60 points per second max)
             const timeStep = 1 / 60;
-            if (this.pointCount === 0 || elapsed >= (this.pointCount * timeStep)) {
+            if (this.pointCount === 0 || elapsed >= this.pointCount * timeStep) {
                 this.addPoint(elapsed, this.currentMultiplier);
             }
 
@@ -270,32 +376,27 @@ export class CrashGame {
             }
 
             // Update rocket position with lerp for smoothness
-            const targetPos = this.getCurrentWorldPosition();
+            const targetPos = this.timeToWorld(elapsed, this.currentMultiplier);
             this.rocket.position.lerp(targetPos, 0.2);
 
-            // Update rocket rotation based on curve tangent
+            // Update rocket rotation to face direction of travel
             this.updateRocketRotation();
 
-            // Apply shake during anticipation
+            // Shake during anticipation
             if (this.anticipationActive) {
-                const shakeIntensity = 0.05 + (this.currentMultiplier / this.crashPoint - 0.85) * 0.3;
+                const intensity = 0.02 + (this.currentMultiplier / this.crashPoint - 0.85) * 0.15;
                 this.shakeOffset.set(
-                    (Math.random() - 0.5) * shakeIntensity,
-                    (Math.random() - 0.5) * shakeIntensity,
+                    (Math.random() - 0.5) * intensity,
+                    (Math.random() - 0.5) * intensity,
                     0
                 );
                 this.rocket.position.add(this.shakeOffset);
 
                 // Flicker line color
-                const lineMat = this.line.material as THREE.LineBasicMaterial;
-                if (Math.random() > 0.7) {
-                    lineMat.color.setHex(0xff6600);
-                } else {
-                    lineMat.color.setHex(0x00ffcc);
-                }
+                const mat = this.line.material as THREE.LineBasicMaterial;
+                mat.color.setHex(Math.random() > 0.7 ? 0xff6600 : 0x00ffcc);
             }
 
-            // Notify multiplier update (throttled by caller in React)
             this.onMultiplier?.(this.currentMultiplier);
 
         } else if (this.state === 'crashed') {
@@ -303,18 +404,15 @@ export class CrashGame {
 
             const positions = this.particles.geometry.attributes.position.array as Float32Array;
             for (let i = 0; i < this.particleVelocities.length; i++) {
-                positions[i * 3] += this.particleVelocities[i].x * dt;
+                positions[i * 3]     += this.particleVelocities[i].x * dt;
                 positions[i * 3 + 1] += this.particleVelocities[i].y * dt;
                 positions[i * 3 + 2] += this.particleVelocities[i].z * dt;
-
-                // Velocity damping (not gravity)
                 this.particleVelocities[i].multiplyScalar(0.97);
             }
             this.particles.geometry.attributes.position.needsUpdate = true;
 
-            // Fade out over 2 seconds
-            const material = this.particles.material as THREE.PointsMaterial;
-            material.opacity = Math.max(0, 1 - (this.explosionTime / 2.0));
+            const mat = this.particles.material as THREE.PointsMaterial;
+            mat.opacity = Math.max(0, 1 - (this.explosionTime / 2.0));
         }
     }
 
@@ -322,8 +420,7 @@ export class CrashGame {
         if (this.pointCount >= this.maxPoints) return;
 
         const worldPos = this.timeToWorld(time, multiplier);
-
-        this.positions[this.pointCount * 3] = worldPos.x;
+        this.positions[this.pointCount * 3]     = worldPos.x;
         this.positions[this.pointCount * 3 + 1] = worldPos.y;
         this.positions[this.pointCount * 3 + 2] = worldPos.z;
 
@@ -333,21 +430,8 @@ export class CrashGame {
     }
 
     private getCurrentWorldPosition(): THREE.Vector3 {
-        return this.timeToWorld(
-            (performance.now() - this.startTime) / 1000,
-            this.currentMultiplier
-        );
-    }
-
-    private timeToWorld(time: number, multiplier: number): THREE.Vector3 {
-        // Chart-space coordinates: consistent scale
-        const maxX = 20; // 20 seconds visible
-        const maxY = 10; // 10x multiplier visible
-
-        const x = (time / maxX) * 15; // Scale to fit view
-        const y = ((multiplier - 1) / maxY) * 10;
-
-        return new THREE.Vector3(x, y, 0);
+        const elapsed = (performance.now() - this.startTime) / 1000;
+        return this.timeToWorld(elapsed, this.currentMultiplier);
     }
 
     private updateRocketRotation() {
@@ -356,18 +440,10 @@ export class CrashGame {
             return;
         }
 
-        const current = new THREE.Vector3(
-            this.positions[(this.pointCount - 1) * 3],
-            this.positions[(this.pointCount - 1) * 3 + 1],
-            0
-        );
-        const prev = new THREE.Vector3(
-            this.positions[(this.pointCount - 2) * 3],
-            this.positions[(this.pointCount - 2) * 3 + 1],
-            0
-        );
-
-        const angle = Math.atan2(current.y - prev.y, current.x - prev.x);
+        const i = this.pointCount - 1;
+        const dx = this.positions[i * 3]     - this.positions[(i - 1) * 3];
+        const dy = this.positions[i * 3 + 1] - this.positions[(i - 1) * 3 + 1];
+        const angle = Math.atan2(dy, dx);
         this.rocket.material.rotation = angle - Math.PI / 4;
     }
 
@@ -376,27 +452,23 @@ export class CrashGame {
         this.onStateChange?.('crashed');
         this.onMultiplier?.(this.crashPoint);
 
-        // Hide rocket
         this.rocket.visible = false;
 
-        // Trigger explosion at rocket position
         this.explosionTime = 0;
         const positions = this.particles.geometry.attributes.position.array as Float32Array;
         const rocketPos = this.getCurrentWorldPosition();
 
         for (let i = 0; i < this.particleVelocities.length; i++) {
-            positions[i * 3] = rocketPos.x;
+            positions[i * 3]     = rocketPos.x;
             positions[i * 3 + 1] = rocketPos.y;
             positions[i * 3 + 2] = rocketPos.z;
 
-            const speed = Math.random() * 8 + 4;
+            const speed = Math.random() * 3 + 1.5;
             this.particleVelocities[i].normalize().multiplyScalar(speed);
         }
         this.particles.geometry.attributes.position.needsUpdate = true;
-
         (this.particles.material as THREE.PointsMaterial).opacity = 1;
 
-        // Turn line red
         if (this.line.material instanceof THREE.LineBasicMaterial) {
             this.line.material.color.setHex(0xff0000);
         }
@@ -404,21 +476,14 @@ export class CrashGame {
         this.onCrash?.();
     }
 
-    public getState(): CrashGameState {
-        return this.state;
-    }
-
-    public getMultiplier(): number {
-        return this.currentMultiplier;
-    }
-
-    public getCrashPoint(): number {
-        return this.crashPoint;
-    }
+    public getState(): CrashGameState { return this.state; }
+    public getMultiplier(): number { return this.currentMultiplier; }
+    public getCrashPoint(): number { return this.crashPoint; }
 
     public dispose() {
         this.manager.removeUpdateable(this.update);
-        
+        this.manager.removeResizeCallback(this.resizeCallback);
+
         this.manager.scene.remove(this.line);
         this.manager.scene.remove(this.rocket);
         this.manager.scene.remove(this.particles);
@@ -429,5 +494,16 @@ export class CrashGame {
         (this.rocket.material as THREE.SpriteMaterial).dispose();
         this.particles.geometry.dispose();
         (this.particles.material as THREE.Material).dispose();
+
+        if (this.axisLines) {
+            this.manager.scene.remove(this.axisLines);
+            this.axisLines.geometry.dispose();
+            (this.axisLines.material as THREE.Material).dispose();
+        }
+        if (this.gridLines) {
+            this.manager.scene.remove(this.gridLines);
+            this.gridLines.geometry.dispose();
+            (this.gridLines.material as THREE.Material).dispose();
+        }
     }
 }

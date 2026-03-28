@@ -13,6 +13,7 @@ export class SceneManager {
   private resizeObserver: ResizeObserver;
   private animationFrameId: number = 0;
   private updateables: Set<(deltaTime: number) => void> = new Set();
+  private resizeCallbacks: Set<() => void> = new Set();
   private clock: THREE.Clock;
 
   constructor(options: SceneManagerOptions) {
@@ -64,26 +65,28 @@ export class SceneManager {
     this.updateables.delete(fn);
   }
 
+  public addResizeCallback(fn: () => void) {
+    this.resizeCallbacks.add(fn);
+  }
+
+  public removeResizeCallback(fn: () => void) {
+    this.resizeCallbacks.delete(fn);
+  }
+
   private onWindowResize() {
     if (!this.container) return;
 
     const width = this.container.clientWidth;
     const height = this.container.clientHeight;
 
+    this.renderer.setSize(width, height);
+
     if (this.camera instanceof THREE.PerspectiveCamera) {
       this.camera.aspect = width / height;
       this.camera.updateProjectionMatrix();
-    } else if (this.camera instanceof THREE.OrthographicCamera) {
-      const aspect = width / height;
-      const d = 10;
-      this.camera.left = -d * aspect;
-      this.camera.right = d * aspect;
-      this.camera.top = d;
-      this.camera.bottom = -d;
-      this.camera.updateProjectionMatrix();
     }
-
-    this.renderer.setSize(width, height);
+    // OrthographicCamera bounds are owned by each game via resize callbacks.
+    this.resizeCallbacks.forEach(fn => fn());
   }
 
   private animate = () => {
@@ -101,6 +104,7 @@ export class SceneManager {
     this.resizeObserver.disconnect();
 
     this.updateables.clear();
+    this.resizeCallbacks.clear();
 
     if (this.container.contains(this.renderer.domElement)) {
       this.container.removeChild(this.renderer.domElement);

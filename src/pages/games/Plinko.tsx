@@ -34,21 +34,26 @@ const Plinko = () => {
 	const physicsManagerRef = useRef<PhysicsManager>(new PhysicsManager());
 	const gameRef = useRef<PlinkoGame | null>(null);
 
+	// Dispose game and physics on unmount
+	useEffect(() => {
+		return () => {
+			gameRef.current?.dispose();
+			physicsManagerRef.current.dispose();
+		};
+	}, []);
+
 	const handleSceneInit = async (manager: SceneManager) => {
 		const pm = physicsManagerRef.current;
 		await pm.init();
 
 		const game = new PlinkoGame(manager, pm);
-		
-		// Wire up ball land callback
+
 		game.onBallLand = (result) => {
 			setLastResult({ multiplier: result.multiplier, payout: result.payout });
 			setIsBetting(false);
-			console.log(`Ball landed! Multiplier: ${result.multiplier}, Payout: ${result.payout}x`);
 		};
-		
-		gameRef.current = game;
 
+		gameRef.current = game;
 		await game.buildBoard(rows);
 	};
 
@@ -75,15 +80,55 @@ const Plinko = () => {
 		gameRef.current?.dropBall(path);
 	};
 
-	const multipliersMap: Record<number, {value: string, color: string}[]> = {
+	const multipliersMap: Record<number, { value: string; color: string }[]> = {
 		8: [
-			{ value: '5.6x', color: 'bg-red-600' }, { value: '2.1x', color: 'bg-orange-600' }, { value: '1.1x', color: 'bg-yellow-600' },
-			{ value: '1x', color: 'bg-green-600' }, { value: '0.5x', color: 'bg-gray-600' }, { value: '1x', color: 'bg-green-600' },
-			{ value: '1.1x', color: 'bg-yellow-600' }, { value: '2.1x', color: 'bg-orange-600' }, { value: '5.6x', color: 'bg-red-600' }
-		]
+			{ value: '5.6x', color: 'bg-red-600' },    { value: '2.1x', color: 'bg-orange-500' },
+			{ value: '1.1x', color: 'bg-yellow-600' }, { value: '1x',   color: 'bg-green-600' },
+			{ value: '0.5x', color: 'bg-gray-600' },
+			{ value: '1x',   color: 'bg-green-600' },  { value: '1.1x', color: 'bg-yellow-600' },
+			{ value: '2.1x', color: 'bg-orange-500' }, { value: '5.6x', color: 'bg-red-600' },
+		],
+		10: [
+			{ value: '8.9x', color: 'bg-red-600' },    { value: '3x',   color: 'bg-orange-600' },
+			{ value: '1.4x', color: 'bg-orange-500' }, { value: '1.1x', color: 'bg-yellow-600' },
+			{ value: '1x',   color: 'bg-green-600' },  { value: '0.5x', color: 'bg-gray-600' },
+			{ value: '1x',   color: 'bg-green-600' },  { value: '1.1x', color: 'bg-yellow-600' },
+			{ value: '1.4x', color: 'bg-orange-500' }, { value: '3x',   color: 'bg-orange-600' },
+			{ value: '8.9x', color: 'bg-red-600' },
+		],
+		12: [
+			{ value: '10x',  color: 'bg-red-700' },    { value: '3x',   color: 'bg-orange-600' },
+			{ value: '1.6x', color: 'bg-orange-500' }, { value: '1.4x', color: 'bg-yellow-500' },
+			{ value: '1.1x', color: 'bg-yellow-600' }, { value: '1x',   color: 'bg-green-600' },
+			{ value: '0.5x', color: 'bg-gray-600' },
+			{ value: '1x',   color: 'bg-green-600' },  { value: '1.1x', color: 'bg-yellow-600' },
+			{ value: '1.4x', color: 'bg-yellow-500' }, { value: '1.6x', color: 'bg-orange-500' },
+			{ value: '3x',   color: 'bg-orange-600' }, { value: '10x',  color: 'bg-red-700' },
+		],
+		14: [
+			{ value: '7.1x', color: 'bg-red-600' },    { value: '4x',   color: 'bg-orange-600' },
+			{ value: '1.9x', color: 'bg-orange-500' }, { value: '1.4x', color: 'bg-yellow-500' },
+			{ value: '1.3x', color: 'bg-yellow-500' }, { value: '1.1x', color: 'bg-yellow-600' },
+			{ value: '1x',   color: 'bg-green-600' },  { value: '0.5x', color: 'bg-gray-600' },
+			{ value: '1x',   color: 'bg-green-600' },  { value: '1.1x', color: 'bg-yellow-600' },
+			{ value: '1.3x', color: 'bg-yellow-500' }, { value: '1.4x', color: 'bg-yellow-500' },
+			{ value: '1.9x', color: 'bg-orange-500' }, { value: '4x',   color: 'bg-orange-600' },
+			{ value: '7.1x', color: 'bg-red-600' },
+		],
+		16: [
+			{ value: '16x',  color: 'bg-red-700' },    { value: '9x',   color: 'bg-red-600' },
+			{ value: '2x',   color: 'bg-orange-600' }, { value: '1.4x', color: 'bg-orange-500' },
+			{ value: '1.4x', color: 'bg-orange-500' }, { value: '1.2x', color: 'bg-yellow-500' },
+			{ value: '1.1x', color: 'bg-yellow-600' }, { value: '1x',   color: 'bg-green-600' },
+			{ value: '0.5x', color: 'bg-gray-600' },
+			{ value: '1x',   color: 'bg-green-600' },  { value: '1.1x', color: 'bg-yellow-600' },
+			{ value: '1.2x', color: 'bg-yellow-500' }, { value: '1.4x', color: 'bg-orange-500' },
+			{ value: '1.4x', color: 'bg-orange-500' }, { value: '2x',   color: 'bg-orange-600' },
+			{ value: '9x',   color: 'bg-red-600' },    { value: '16x',  color: 'bg-red-700' },
+		],
 	};
 
-	const currentMultipliers = multipliersMap[8] || multipliersMap[8]; // Fallback purely for visuals
+	const currentMultipliers = multipliersMap[rows] ?? multipliersMap[8];
 
 	return (
 		<div className="flex flex-col min-h-screen bg-[#0F1115] text-white">

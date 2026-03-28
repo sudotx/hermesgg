@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import BetsList from "../../components/BetsList";
 import GameNavbar from "../../components/GameNavbar";
 import PlayersList from "../../components/PlayersList";
@@ -36,39 +36,33 @@ const Roulette = () => {
 
 	const gameRef = useRef<RouletteThreeGame | null>(null);
 
+	useEffect(() => {
+		return () => { gameRef.current?.dispose(); };
+	}, []);
+
 	const handleSceneInit = (manager: SceneManager) => {
-		const game = new RouletteThreeGame(manager);
-		
-		// Wire up spin end callback - UI syncs to actual animation completion
-		game.onSpinEnd = (result) => {
-			setIsSpinning(false);
-			setLastNumbers(prev => [result.number, ...prev].slice(0, 10));
-
-			// Determine color of outcome
-			let outcomeColor: "green" | "black" | "red" = "black";
-			if (result.number === 0) outcomeColor = "green";
-			else if (RED_NUMBERS.includes(result.number)) outcomeColor = "red";
-
-			if (outcomeColor === selectedColor) {
-				console.log("Won! Bet color matched outcome.");
-			} else {
-				console.log("Lost! Outcome was", outcomeColor);
-			}
-		};
-		
-		gameRef.current = game;
+		gameRef.current = new RouletteThreeGame(manager);
 	};
 
 	const handlePlaceBet = () => {
 		if (isSpinning || !selectedColor) return;
+		const capturedColor = selectedColor;
 		setIsSpinning(true);
 
-		// Generate random target index (in production, this comes from smart contract)
 		const targetIndex = Math.floor(Math.random() * 37);
 		const targetNumber = ROULETTE_NUMBERS[targetIndex];
 
-		// Pass index to game (not number) for consistent mapping
-		gameRef.current?.spin(targetIndex);
+		if (gameRef.current) {
+			gameRef.current.onSpinEnd = (result) => {
+				setIsSpinning(false);
+				setLastNumbers(prev => [result.number, ...prev].slice(0, 10));
+				let outcomeColor: "green" | "black" | "red" = "black";
+				if (result.number === 0) outcomeColor = "green";
+				else if (RED_NUMBERS.includes(result.number)) outcomeColor = "red";
+				console.log(outcomeColor === capturedColor ? "Won!" : `Lost! Outcome was ${outcomeColor}`);
+			};
+			gameRef.current.spin(targetIndex);
+		}
 
 		console.log(`Spinning... target: ${targetNumber} (index: ${targetIndex})`);
 	};
@@ -119,8 +113,8 @@ const Roulette = () => {
 										/>
 									</div>
 									<div className="flex space-x-1 pr-1">
-										<button disabled={isSpinning} className="px-3 py-1.5 bg-[#1A1D24] rounded-md text-xs font-semibold text-gray-400 hover:text-white hover:bg-[#323945] transition-colors disabled:opacity-50">1/2</button>
-										<button disabled={isSpinning} className="px-3 py-1.5 bg-[#1A1D24] rounded-md text-xs font-semibold text-gray-400 hover:text-white hover:bg-[#323945] transition-colors disabled:opacity-50">2x</button>
+										<button disabled={isSpinning} onClick={() => setBetAmount(prev => (parseFloat(prev) / 2).toFixed(2))} className="px-3 py-1.5 bg-[#1A1D24] rounded-md text-xs font-semibold text-gray-400 hover:text-white hover:bg-[#323945] transition-colors disabled:opacity-50">1/2</button>
+										<button disabled={isSpinning} onClick={() => setBetAmount(prev => (parseFloat(prev) * 2).toFixed(2))} className="px-3 py-1.5 bg-[#1A1D24] rounded-md text-xs font-semibold text-gray-400 hover:text-white hover:bg-[#323945] transition-colors disabled:opacity-50">2x</button>
 										<button disabled={isSpinning} className="px-3 py-1.5 bg-green-500/20 text-green-400 rounded-md text-xs font-semibold hover:bg-green-500/30 transition-colors disabled:opacity-50">Max</button>
 									</div>
 								</div>
