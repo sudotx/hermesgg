@@ -16,11 +16,11 @@ interface BetsListProps {
 
 const BetsList: React.FC<BetsListProps> = ({ bets }) => {
 	return (
-		<div className="bg-[#1A1D24] p-5 sm:p-6 rounded-2xl border border-gray-800/50 shadow-xl overflow-hidden">
+		<div className="hg-panel overflow-hidden p-5 shadow-xl sm:p-6">
 			{/* Header Section */}
-			<div className="flex justify-between items-center mb-6">
-				<h2 className="text-xl sm:text-2xl font-bold text-white">Bets</h2>
-				<button className="flex items-center space-x-2 text-gray-400 hover:text-white transition-colors text-sm font-medium px-4 py-2 bg-[#252A36] rounded-lg">
+			<div className="mb-6 flex items-center justify-between">
+				<h2 className="font-display text-xl font-bold text-hg-text sm:text-2xl">Live bets</h2>
+				<button className="flex items-center space-x-2 rounded-xl border border-hg-line2 bg-hg-surface3 px-4 py-2 text-sm font-medium text-hg-muted transition-colors hover:text-hg-text">
 					<span>All Bets</span>
 					<ChevronDown className="w-4 h-4" />
 				</button>
@@ -45,7 +45,7 @@ const BetsList: React.FC<BetsListProps> = ({ bets }) => {
 						{bets.map((bet) => (
 							<div
 								key={bet.id}
-								className="group grid grid-cols-5 gap-4 items-center bg-[#101217]/50 hover:bg-[#252A36] rounded-xl p-3 px-4 transition-colors duration-200 border border-transparent hover:border-gray-700/50"
+								className="group grid grid-cols-5 items-center gap-4 rounded-xl border border-transparent bg-hg-surface2/50 p-3 px-4 transition-colors duration-200 hover:border-hg-line3 hover:bg-[#1B1F26]"
 							>
 								{/* Game Column */}
 								<div className="col-span-1 flex items-center space-x-3">
@@ -90,8 +90,8 @@ const BetsList: React.FC<BetsListProps> = ({ bets }) => {
 
 								{/* Bet Column */}
 								<div className="col-span-1 flex items-center space-x-2">
-									<div className="w-5 h-5 bg-blue-500/20 rounded-full flex items-center justify-center shrink-0">
-										<div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+									<div className="w-5 h-5 bg-hg-gold/15 rounded-full flex items-center justify-center shrink-0">
+										<div className="w-3 h-3 rounded-full bg-[radial-gradient(circle_at_34%_30%,#FFE98A,#E8A400_62%,#8A6000)]"></div>
 									</div>
 									<span className="text-gray-300 font-mono text-sm tracking-tight group-hover:text-white transition-colors">{bet.bet}</span>
 								</div>
@@ -103,8 +103,8 @@ const BetsList: React.FC<BetsListProps> = ({ bets }) => {
 
 								{/* Payout Column */}
 								<div className="col-span-1 flex items-center justify-end sm:justify-start space-x-2 text-right sm:text-left">
-									<div className="hidden sm:flex w-5 h-5 bg-blue-500/20 rounded-full items-center justify-center shrink-0">
-										<div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+									<div className="hidden sm:flex w-5 h-5 bg-hg-gold/15 rounded-full items-center justify-center shrink-0">
+										<div className="w-3 h-3 rounded-full bg-[radial-gradient(circle_at_34%_30%,#FFE98A,#E8A400_62%,#8A6000)]"></div>
 									</div>
 									<span className="text-green-500 font-mono font-medium tracking-tight group-hover:text-green-400 transition-colors drop-shadow-[0_0_8px_rgba(34,197,94,0.3)]">{bet.payout}</span>
 								</div>

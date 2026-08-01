@@ -1,3 +1,278 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ==========================================================================
+   Hermes Games — design system (dark casino, gold accent)
+   Ported from the "Hermes Games UI Redesign" (Manrope + Fredoka, #FFD600).
+   ========================================================================== */
+:root {
+  --hg-bg: #0b0d10;
+  --hg-bg-2: #10151a;
+  --hg-surface: #14171c;
+  --hg-surface-2: #0f1216;
+  --hg-surface-3: #0c0f13;
+  --hg-line: #23272f;
+  --hg-line-2: #262b33;
+  --hg-line-3: #2a2f38;
+  --hg-text: #edeff1;
+  --hg-muted: #8b929b;
+  --hg-dim: #6e757e;
+  --hg-gold: #ffd600;
+  --hg-gold-hover: #ffe666;
+  --hg-green: #2fff8a;
+  --hg-green-hover: #28e07c;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--hg-bg);
+  color: var(--hg-text);
+  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(255, 214, 0, 0.3);
+}
+
+:focus-visible {
+  outline: 2px solid var(--hg-gold);
+  outline-offset: 2px;
+}
+
+/* Tabular numerals for money / multipliers */
+.hg-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+.font-display {
+  font-family: "Fredoka", "Manrope", system-ui, sans-serif;
+}
+
+/* ── 3D casino buttons ─────────────────────────────────────────────────── */
+.hg-btn {
+  position: relative;
+  overflow: hidden;
+  transition: filter 0.15s ease, transform 0.05s ease;
+}
+.hg-btn:hover {
+  filter: brightness(1.05);
+}
+.hg-btn:active {
+  transform: translateY(2px);
+}
+.hg-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: none;
+  transform: none;
+}
+
+.hg-btn-gold {
+  background: linear-gradient(180deg, #ffe24d, #ffc000 55%, #efa800);
+  box-shadow: 0 6px 0 #a9760a, 0 10px 22px rgba(0, 0, 0, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.65);
+  color: #3a2a00;
+}
+.hg-btn-gold:active {
+  box-shadow: 0 3px 0 #a9760a, 0 6px 14px rgba(0, 0, 0, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
+.hg-btn-green {
+  background: linear-gradient(180deg, #5bf89a, #1fcb6e 60%, #12a257);
+  box-shadow: 0 6px 0 #0b7b44, 0 10px 22px rgba(0, 0, 0, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.5);
+  color: #053b22;
+}
+.hg-btn-green:active {
+  box-shadow: 0 3px 0 #0b7b44, 0 6px 14px rgba(0, 0, 0, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.5);
+}
+
+.hg-btn-red {
+  background: linear-gradient(180deg, #ff6a5c, #e2372a 60%, #b71f14);
+  box-shadow: 0 6px 0 #7c150c, 0 10px 22px rgba(0, 0, 0, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+
+/* ── Surfaces / cards ──────────────────────────────────────────────────── */
+.hg-panel {
+  background: var(--hg-surface);
+  border: 1px solid var(--hg-line);
+  border-radius: 22px;
+}
+
+/* Selectable pick tiles (heads/tails, mines count, rows, colours…) */
+.hg-pick {
+  background: var(--hg-surface-2);
+  border: 1px solid var(--hg-line-3);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+.hg-pick:hover {
+  border-color: #3a4250;
+}
+
+/* Manual/Auto segmented control tab */
+.hg-seg {
+  transition: color 0.15s ease;
+}
+.hg-seg:hover {
+  color: var(--hg-text);
+}
+
+/* Sidebar / list rows */
+.hg-row {
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.hg-row:hover {
+  color: var(--hg-text);
+}
+
+/* Landing game cards */
+.hg-card {
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+/* ── Scrollbars ────────────────────────────────────────────────────────── */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #2a2f38;
+  border-radius: 999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #3a4250;
+}
+
+/* ── Keyframes used across the app ─────────────────────────────────────── */
+@keyframes hg-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes hg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes hg-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes hg-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.hg-blink {
+  animation: hg-blink 2.4s infinite;
+}
+.hg-slowspin {
+  animation: hg-spin 18s linear infinite;
+}
+
+/* ── Game-arena animations ─────────────────────────────────────────────── */
+@keyframes hg-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+.hg-bob {
+  animation: hg-bob 3.4s ease-in-out infinite;
+}
+
+@keyframes hg-up {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-440px);
+  }
+}
+.hg-cloud-up1 {
+  animation: hg-up 26s linear infinite;
+}
+.hg-cloud-up2 {
+  animation: hg-up 40s linear infinite;
+}
+
+@keyframes hg-flash {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.hg-flash {
+  animation: hg-flash 2.4s ease-out forwards;
+}
+
+@keyframes hg-bannerpop {
+  0% {
+    transform: translate(-50%, -50%) scale(0.6);
+    opacity: 0;
+  }
+  45% {
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+.hg-bannerpop {
+  animation: hg-bannerpop 0.45s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
+}
+
+/* Coin flip (rotateX spin, lands on a face) */
+@keyframes hg-coinspin {
+  from {
+    transform: rotateX(0);
+  }
+  to {
+    transform: rotateX(var(--hg-coin-end, 1800deg));
+  }
+}

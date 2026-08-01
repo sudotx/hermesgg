@@ -6,3 +6,7 @@ export { default as Sidebar } from './Sidebar';
 export { default as GameNavbar } from './GameNavbar';
 export { default as BetsList } from './BetsList';
 export { default as PlayersList } from './PlayersList';
+export { default as GameShell } from './GameShell';
+export { default as MobileTabBar } from './MobileTabBar';
+export { default as BalancePill } from './BalancePill';
+export { default as ConnectWallet } from './ConnectWallet';

@@ -1,75 +1,60 @@
+import { Link } from "react-router-dom";
 
 const StakeNFTSection = () => {
 	return (
-		<div className="w-full flex justify-center items-center py-10 px-4 rounded-3xl bg-[#10151A]">
-			<div className="flex w-full max-w-6xl h-[370px] rounded-3xl overflow-hidden relative">
-				{/* Left Side - NFT Market */}
-				<div className="flex-1 bg-[#3B3486] flex flex-col justify-between p-10 relative">
-					{/* Decorative shape */}
-					<div className="absolute left-0 bottom-0">
-						{/* Replace with SVG or image if available */}
-						<svg width="80" height="80" viewBox="0 0 80 80" fill="none">
-							<polygon points="0,80 80,0 0,0" fill="#5FE0E6" opacity="0.7" />
-						</svg>
-					</div>
-					<div>
-						<h2 className="text-4xl font-bold text-white/80">NFT</h2>
-						<h2 className="text-4xl font-bold text-white/80 mb-4">Market</h2>
-						<p className="text-gray-300 mb-5">
-							Qorem ipsum dolor sit amet, <br /> consectetur adipiscing elit. <br /> Nunc vulputate libero et
+		<div className="w-full bg-[#10151A] px-4 py-10">
+			<div className="mx-auto grid w-full max-w-6xl gap-8 md:grid-cols-2">
+				{/* NFT Market */}
+				<div className="relative min-h-[360px] overflow-hidden rounded-3xl bg-[#3B3486] p-8 md:p-11">
+					<div className="relative z-[2] max-w-[62%] md:max-w-[56%]">
+						<h3 className="font-sans text-[32px] font-extrabold leading-[1.05] text-white/90 md:text-[38px]">
+							NFT
+							<br />
+							Market
+						</h3>
+						<p className="mt-5 font-sans text-[15px] leading-[1.55] text-[#D5D2F0] md:text-base">
+							Own a piece of the house. Each Hermes NFT is a stake in the platform that
+							streams you a share of every game's revenue, onchain and automatic.
 						</p>
-						<button className="bg-[#D9C97B] text-[#3B3486] font-bold px-8 py-3 rounded-full shadow-md hover:bg-[#e6d98c] transition">
+						<Link
+							to="/app/stake"
+							className="mt-7 inline-block rounded-full bg-[#D9C97B] px-8 py-3.5 font-sans text-[15px] font-extrabold text-[#3B3486] transition hover:brightness-105"
+						>
 							Go Over
-						</button>
+						</Link>
 					</div>
-					{/* Character Placeholder */}
-					<div className="absolute bottom-0 -right-24 w-10/12 opacity-80 pointer-events-none">
-						{/* Replace with your character image */}
-						<img
-							src="https://res.cloudinary.com/dma1c8i6n/image/upload/v1754088065/20250713_1709_Futuristic_Heroic_Robot_remix_01k021tryxfbeskdahqrbyhr9s-Photoroom_2_czmnpn.png"
-							alt="NFT Hero"
-							className="w-full h-auto object-contain"
-						/>
-					</div>
-				</div>
-
-				{/* Divider using the S-curve image */}
-				<div className="relative z-10 w-16 h-full">
 					<img
-						src="https://res.cloudinary.com/dma1c8i6n/image/upload/v1754088066/image_y5aora.png"
-						alt="S-curve divider"
-						className="absolute left-0 top-0 h-full w-full object-cover"
+						src="https://res.cloudinary.com/dma1c8i6n/image/upload/v1754088065/20250713_1709_Futuristic_Heroic_Robot_remix_01k021tryxfbeskdahqrbyhr9s-Photoroom_2_czmnpn.png"
+						alt="NFT Hero"
+						className="pointer-events-none absolute -right-8 bottom-0 z-[1] h-full w-auto max-w-[62%] select-none object-contain"
+						draggable={false}
 					/>
 				</div>
 
-				{/* Right Side - Stake Hermes Tokens */}
-				<div className="flex-1 bg-[#FFE94A] flex flex-col justify-between p-10 relative">
-					{/* Decorative shape */}
-					<div className="absolute right-0 top-0">
-						{/* Replace with SVG or image if available */}
-						<svg width="80" height="80" viewBox="0 0 80 80" fill="none">
-							<polygon points="80,0 0,80 80,80" fill="#6C63FF" opacity="0.7" />
-						</svg>
-					</div>
-					<div>
-						<h2 className="text-4xl font-bold text-black">Stake Hermes</h2>
-						<h2 className="text-4xl font-bold text-black mb-4">Tokens</h2>
-						<p className="text-gray-700 mb-5">
-							Qorem ipsum dolor sit amet, <br /> consectetur adipiscing elit. <br /> Nunc vulputate libero et
+				{/* Stake Hermes Tokens */}
+				<div className="relative min-h-[360px] overflow-hidden rounded-3xl bg-[#FFE94A] p-8 md:p-11">
+					<div className="relative z-[2] max-w-[62%] md:max-w-[52%]">
+						<h3 className="font-sans text-[32px] font-extrabold leading-[1.05] text-hg-bg md:text-[38px]">
+							Stake Hermes
+							<br />
+							Tokens
+						</h3>
+						<p className="mt-5 font-sans text-[15px] leading-[1.55] text-[#3A3410] md:text-base">
+							Stake $HERMES and earn a share of the house edge, paid out as rounds settle.
 						</p>
-						<button className="bg-black text-[#FFE94A] font-bold px-8 py-3 rounded-full shadow-md hover:bg-neutral-800 transition">
+						<Link
+							to="/app/stake"
+							className="mt-7 inline-block rounded-full bg-hg-bg px-8 py-3.5 font-sans text-[15px] font-extrabold text-[#FFE94A] transition hover:brightness-125"
+						>
 							Join Now
-						</button>
+						</Link>
 					</div>
-					{/* Character Placeholder */}
-					<div className="absolute -bottom-3.5 -right-10 w-1/2 pointer-events-none">
-						{/* Replace with your character image */}
-						<img
-							src="https://res.cloudinary.com/dma1c8i6n/image/upload/v1754088070/20250714_1655_Modern_Digital_Illustration_remix_01k04kd0mpermrzxdqprvfbgkz_3_mazm1n.png"
-							alt="Hermes King"
-							className="w-full h-full object-contain"
-						/>
-					</div>
+					<img
+						src="https://res.cloudinary.com/dma1c8i6n/image/upload/v1754088070/20250714_1655_Modern_Digital_Illustration_remix_01k04kd0mpermrzxdqprvfbgkz_3_mazm1n.png"
+						alt="Hermes King"
+						className="pointer-events-none absolute -right-2 bottom-0 z-[1] h-[96%] w-auto max-w-[52%] select-none object-contain"
+						draggable={false}
+					/>
 				</div>
 			</div>
 		</div>

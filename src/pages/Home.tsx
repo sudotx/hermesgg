@@ -9,49 +9,43 @@ import GamesSection from "../components/GamesSection";
 import AboutUs from "../components/AboutUs";
 import StakeNFTSection from "../components/StakeNFTSection";
 
-
 const Home = () => {
 	return (
-		<div className="bg-neutral-900 flex justify-center overflow-hidden">
-			<div className="w-full max-w-screen">
-				<div className="top-[34px] z-50">
-					<NavBar />
-				</div>
-				<div className="pt-4 mx-auto">
-					<LeftCard />
-				</div>
+		<div className="min-h-screen overflow-x-hidden bg-hg-bg font-sans text-hg-text">
+			<div className="mx-auto w-full max-w-[1600px]">
+				<NavBar />
+
+				<LeftCard />
 
 				{/* Inhouse Games Section */}
-				<div className="mt-20 px-8">
-					{/* Header */}
-					<div className="text-center mb-12">
-						<h2 className="text-4xl font-bold text-white mb-4">Inhouse Games</h2>
-						<p className="text-gray-400 text-lg max-w-2xl mx-auto">
-							A curated selection of original onchain classics built in-house by Hermes & Played by mortals.
+				<section id="games" className="px-6 pb-10 pt-20 md:px-10">
+					<div className="mb-3 text-center">
+						<h2 className="font-sans text-3xl font-extrabold tracking-[-.02em] text-white md:text-4xl">
+							Inhouse Games
+						</h2>
+						<p className="mx-auto mt-4 max-w-[52ch] font-sans text-base text-hg-muted">
+							A curated selection of original onchain classics built in-house by Hermes
+							and played by mortals.
 						</p>
 					</div>
 
-					{/* Game Cards Section */}
 					<GamesSection />
+				</section>
 
-				</div>
-
-				{/* Banner Section */}
 				<BannerSection />
 
-				{/* About Us Section */}
-				<AboutUs />
+				<div id="about">
+					<AboutUs />
+				</div>
 
 				<StakeNFTSection />
 
-				{/* FAQs Section */}
 				<Faqs />
 
-				{/* Footer */}
 				<Footer />
 			</div>
 		</div>
 	);
-}
+};
 
 export default Home;

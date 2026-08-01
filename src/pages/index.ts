@@ -1,5 +1,8 @@
 export { default as Home } from './Home';
 export { default as NotFound } from './NotFound';
+export { default as ComingSoon } from './ComingSoon';
+export { default as Lobby } from './Lobby';
+export { default as Wallet } from './Wallet';
 export { default as CoinFlip } from './games/CoinFlip';
 export { default as Crash } from './games/Crash';
 export { default as Mines } from './games/Mines';

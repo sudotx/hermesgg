@@ -2,61 +2,63 @@ import { Link } from "react-router-dom";
 
 const LeftCard = () => {
 	return (
-		<div className="relative w-full h-[600px] flex flex-row shadow-lg overflow-hidden items-stretch">
-			{/* Background image - covers entire component */}
-			<img
-				src="https://res.cloudinary.com/dma1c8i6n/image/upload/v1753573580/Rectangle_36624_tq0cyu.png"
-				alt="Background"
-				className="absolute inset-0 w-full h-full object-cover grayscale"
-			/>
+		<section
+			id="top"
+			className="relative mx-4 mt-2 grid min-h-[520px] overflow-hidden rounded-[18px] bg-[#15181D] md:min-h-[560px] md:grid-cols-[minmax(0,1.02fr)_minmax(0,.98fr)]"
+		>
+			{/* Base gradient */}
+			<div className="absolute inset-0 bg-[linear-gradient(120deg,#1A1D22_0%,#101317_55%,#0B0D10_100%)]" />
 
-			{/* Star/jagged shape overlay - moved to left */}
-			<div className="absolute inset-0">
-				<img
-					src="https://res.cloudinary.com/dma1c8i6n/image/upload/v1753573579/Star_1_p81mi1.png"
-					alt="Star overlay"
-					className="absolute left-0 top-0 h-full w-auto object-cover"
+			{/* Gold zigzag polygon */}
+			<svg
+				viewBox="0 0 900 560"
+				preserveAspectRatio="none"
+				className="absolute left-0 top-0 h-full w-[78%] drop-shadow-[8px_0_0_rgba(0,0,0,.25)] md:w-[62%]"
+			>
+				<polygon
+					points="0,0 470,0 512,52 452,104 540,150 448,206 548,262 452,318 560,392 452,452 512,516 470,560 0,560"
+					fill="#FFD600"
 				/>
-			</div>
+			</svg>
 
-			{/* Left Column - Content */}
-			<div className="w-[60%] relative z-20 flex flex-col justify-center pl-10 pr-0 py-6 h-full ">
-				{/* Slider indicators */}
-				{/* <div className="flex gap-2 mb-8">
-					<div className="w-3 h-3 rounded-full bg-black"></div>
-					<div className="w-3 h-3 rounded-full bg-yellow-300 border border-black"></div>
-					<div className="w-3 h-3 rounded-full bg-yellow-300 border border-black"></div>
-				</div> */}
-
-				<h1 className="text-[64px] leading-[1.05] font-extrabold text-black mb-8">
-					HERMES<br />GAMES
+			{/* Copy */}
+			<div className="relative z-[3] flex flex-col justify-center px-8 py-14 md:px-12 md:py-16">
+				<h1 className="font-sans text-[54px] font-extrabold leading-[.98] tracking-[-.03em] text-hg-bg md:text-[76px]">
+					HERMES
+					<br />
+					GAMES
 				</h1>
-				<p className="text-gray-600 text-2xl mb-12 max-w-[600px]">
-					Hermes Games is a new kind of onchain casino — fast, fair, and fully transparent. Real rewards. Full control. Built on WMChain for speed, trust, and degen fun, all with a touch of divine mischief.
+				<p className="mt-6 max-w-[30ch] font-sans text-[17px] font-medium leading-[1.5] text-[#2A2A22] md:text-[19px]">
+					Hermes Games is a new kind of onchain casino — fast, fair, and fully
+					transparent. Real rewards. Full control. Built for speed, trust, and degen
+					fun, all with a touch of divine mischief.
 				</p>
-				<Link
-					to="/app"
-					className="flex gap-1.5 mt-2 w-fit group hover:scale-105 transition-transform duration-200"
-				>
-					<span className="bg-black text-white rounded-full px-12 py-5 text-2xl font-bold flex items-center shadow-lg group-hover:bg-gray-800 transition-all">
+				<div className="mt-9 flex gap-3">
+					<Link
+						to="/app/crash"
+						className="flex items-center whitespace-nowrap rounded-full bg-hg-bg px-8 py-4 font-sans text-lg font-extrabold text-white transition-all duration-200 hover:bg-[#1B1F26] hover:scale-[1.03] md:px-10 md:py-5 md:text-xl"
+					>
 						Play Hermes
-					</span>
-					<span className="bg-black text-white rounded-full w-16 h-16 flex items-center justify-center shadow-lg text-3xl group-hover:bg-gray-800 group-hover:rotate-45 transition-all duration-200">
+					</Link>
+					<Link
+						to="/app/crash"
+						className="grid h-14 w-14 flex-none place-items-center rounded-full bg-hg-bg text-2xl text-white transition-transform duration-200 hover:rotate-45 md:h-16 md:w-16"
+					>
 						↗
-					</span>
-				</Link>
+					</Link>
+				</div>
 			</div>
 
-			{/* Right Column - Character */}
-			<div className="w-[40%] relative z-20">
-				{/* Character image */}
+			{/* Character */}
+			<div className="relative z-[2] hidden md:block">
 				<img
 					src="https://res.cloudinary.com/dma1c8i6n/image/upload/v1753573580/20250710_2048_Modern_Zeus_Illustration_remix_01jztq4y0ce3v9zsawtzz1cet3_2_vy00vz.png"
-					alt="Hermes Character"
-					className="pointer-events-none absolute bottom-0 right-20 z-20 h-[570px] w-auto max-w-[570px] select-none"
+					alt="Hermes"
+					className="pointer-events-none absolute bottom-0 right-6 h-[96%] w-auto max-w-full select-none object-contain"
+					draggable={false}
 				/>
 			</div>
-		</div>
+		</section>
 	);
 };
 

@@ -3,6 +3,28 @@ export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["Manrope", "system-ui", "sans-serif"],
+        display: ["Fredoka", "Manrope", "system-ui", "sans-serif"],
+      },
+      colors: {
+        hg: {
+          bg: "#0B0D10",
+          bg2: "#10151A",
+          surface: "#14171C",
+          surface2: "#0F1216",
+          surface3: "#0C0F13",
+          line: "#23272F",
+          line2: "#262B33",
+          line3: "#2A2F38",
+          text: "#EDEFF1",
+          muted: "#8B929B",
+          dim: "#6E757E",
+          gold: "#FFD600",
+          green: "#2FFF8A",
+          purple: "#5B4FFF",
+        },
+      },
       keyframes: {
         "fade-in-up": {
           "0%": { opacity: "0", transform: "translateY(20px)" },

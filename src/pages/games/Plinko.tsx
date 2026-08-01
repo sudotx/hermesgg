@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import BetsList from "../../components/BetsList";
-import GameNavbar from "../../components/GameNavbar";
+import { useMemo, useRef, useState } from "react";
+import GameShell from "../../components/GameShell";
+import type { HistoryChip } from "../../components/GameShell";
 import PlayersList from "../../components/PlayersList";
+import { ActionButton, AutoBetPanel, BetAmountField, FieldLabel, SegTabs } from "../../components/controls";
+import { wagerHint } from "../../config/games";
+import { PlinkoArena } from "../../components/arenas";
+import type { Bucket } from "../../components/arenas";
+import { useAutoBet } from "../../hooks/useAutoBet";
+import { playSound } from "../../lib/sound";
 import { cn } from "../../utils";
-import { GameCanvas } from "../../components/GameCanvas";
-import { SceneManager } from "../../lib/three/SceneManager";
-import { PhysicsManager } from "../../lib/three/PhysicsManager";
-import { PlinkoGame } from "../../lib/three/games/PlinkoGame";
 
-// Mock data for players
 const mockPlayers = [
 	{ id: 1, username: "haargpooolnt", avatar: "👤", multiplier: "2.2x", bet: "6.83241" },
 	{ id: 2, username: "Kevin", avatar: "👤", multiplier: "1.8x", bet: "4.12345" },
@@ -16,12 +17,28 @@ const mockPlayers = [
 ];
 
 const mockBets = [
-	{ id: 1, game: "Plinko", username: "Kevin", avatar: "👤", bet: "1.0851361", multiplier: "8.4x", payout: "1.0851361" },
-	{ id: 2, game: "Plinko", username: "badalasong", avatar: "👤", bet: "1.0851361", multiplier: "8.4x", payout: "1.0851361" },
-	{ id: 3, game: "Plinko", username: "haargpooolnt", avatar: "👤", bet: "1.0851361", multiplier: "8.4x", payout: "1.0851361" },
+	{ id: 1, game: "Plinko", username: "Kevin", avatar: "👤", bet: "1.0851361", multiplier: "5.60x", payout: "6.0767622" },
+	{ id: 2, game: "Plinko", username: "badalasong", avatar: "👤", bet: "0.5000000", multiplier: "0.50x", payout: "0.2500000" },
+	{ id: 3, game: "Plinko", username: "haargpooolnt", avatar: "👤", bet: "2.0000000", multiplier: "1.10x", payout: "2.2000000" },
 ];
 
 type Difficulty = "easy" | "medium" | "hard";
+
+const RED = { color: "#D92B1F", ink: "#FFFFFF" };
+const ORANGE = { color: "#FF8A3D", ink: "#1A0E05" };
+const YELLOW = { color: "#FFD600", ink: "#141005" };
+const GREEN = { color: "#12B45C", ink: "#07100B" };
+const GREY = { color: "#2A2F38", ink: "#C6CDD6" };
+
+const mk = (rows: [string, { color: string; ink: string }][]): Bucket[] => rows.map(([label, c]) => ({ label, ...c }));
+
+const bucketMap: Record<number, Bucket[]> = {
+	8: mk([["5.6×", RED], ["2.1×", ORANGE], ["1.1×", YELLOW], ["1×", GREEN], ["0.5×", GREY], ["1×", GREEN], ["1.1×", YELLOW], ["2.1×", ORANGE], ["5.6×", RED]]),
+	10: mk([["8.9×", RED], ["3×", ORANGE], ["1.4×", ORANGE], ["1.1×", YELLOW], ["1×", GREEN], ["0.5×", GREY], ["1×", GREEN], ["1.1×", YELLOW], ["1.4×", ORANGE], ["3×", ORANGE], ["8.9×", RED]]),
+	12: mk([["10×", RED], ["3×", ORANGE], ["1.6×", ORANGE], ["1.4×", YELLOW], ["1.1×", YELLOW], ["1×", GREEN], ["0.5×", GREY], ["1×", GREEN], ["1.1×", YELLOW], ["1.4×", YELLOW], ["1.6×", ORANGE], ["3×", ORANGE], ["10×", RED]]),
+	14: mk([["7.1×", RED], ["4×", ORANGE], ["1.9×", ORANGE], ["1.4×", YELLOW], ["1.3×", YELLOW], ["1.1×", YELLOW], ["1×", GREEN], ["0.5×", GREY], ["1×", GREEN], ["1.1×", YELLOW], ["1.3×", YELLOW], ["1.4×", YELLOW], ["1.9×", ORANGE], ["4×", ORANGE], ["7.1×", RED]]),
+	16: mk([["16×", RED], ["9×", RED], ["2×", ORANGE], ["1.4×", ORANGE], ["1.4×", ORANGE], ["1.2×", YELLOW], ["1.1×", YELLOW], ["1×", GREEN], ["0.5×", GREY], ["1×", GREEN], ["1.1×", YELLOW], ["1.2×", YELLOW], ["1.4×", ORANGE], ["1.4×", ORANGE], ["2×", ORANGE], ["9×", RED], ["16×", RED]]),
+};
 
 const Plinko = () => {
 	const [betAmount, setBetAmount] = useState("10.00");
@@ -29,270 +46,156 @@ const Plinko = () => {
 	const [difficulty, setDifficulty] = useState<Difficulty>("easy");
 	const [rows, setRows] = useState(8);
 	const [isBetting, setIsBetting] = useState(false);
-	const [lastResult, setLastResult] = useState<{ multiplier: string; payout: number } | null>(null);
+	const [path, setPath] = useState<number[]>([]);
+	const [dropKey, setDropKey] = useState(0);
+	const [history, setHistory] = useState<HistoryChip[]>([]);
 
-	const physicsManagerRef = useRef<PhysicsManager>(new PhysicsManager());
-	const gameRef = useRef<PlinkoGame | null>(null);
+	const buckets = useMemo(() => bucketMap[rows] ?? bucketMap[8], [rows]);
 
-	// Dispose game and physics on unmount
-	useEffect(() => {
-		return () => {
-			gameRef.current?.dispose();
-			physicsManagerRef.current.dispose();
-		};
-	}, []);
-
-	const handleSceneInit = async (manager: SceneManager) => {
-		const pm = physicsManagerRef.current;
-		await pm.init();
-
-		const game = new PlinkoGame(manager, pm);
-
-		game.onBallLand = (result) => {
-			setLastResult({ multiplier: result.multiplier, payout: result.payout });
-			setIsBetting(false);
-		};
-
-		gameRef.current = game;
-		await game.buildBoard(rows);
-	};
-
-	useEffect(() => {
-		if (gameRef.current) {
-			gameRef.current.buildBoard(rows);
-		}
-	}, [rows]);
-
-	const handleHalfBet = () => setBetAmount((prev) => (parseFloat(prev) / 2).toFixed(2));
-	const handleDoubleBet = () => setBetAmount((prev) => (parseFloat(prev) * 2).toFixed(2));
+	const auto = useAutoBet();
+	const autoRunning = useRef(false);
+	autoRunning.current = auto.running;
+	const playRef = useRef<() => void>(() => {});
 
 	const handlePlaceBet = () => {
 		if (isBetting) return;
+		playSound("bet");
+		setPath(Array.from({ length: rows }, () => (Math.random() > 0.5 ? 1 : 0)));
+		setDropKey((k) => k + 1);
 		setIsBetting(true);
-		setLastResult(null); // Clear previous result
+	};
+	playRef.current = handlePlaceBet;
 
-		// Backend simulates outcome (0 = left, 1 = right bounce)
-		const path: number[] = [];
-		for(let i=0; i<rows; i++) {
-			path.push(Math.random() > 0.5 ? 1 : 0);
+	const startAuto = () => {
+		auto.start();
+		autoRunning.current = true;
+		setTimeout(() => playRef.current(), 60);
+	};
+
+	const handleLanded = (bucketIndex: number) => {
+		setIsBetting(false);
+		const label = buckets[bucketIndex]?.label ?? "—";
+		const mult = parseFloat(label);
+		playSound(mult >= 1 ? "win" : "lose");
+		setHistory((h) => [{ label, tone: mult >= 1 ? "mint" : "red" } as HistoryChip, ...h].slice(0, 5));
+
+		if (autoRunning.current) {
+			const wager = parseFloat(betAmount || "0");
+			if (auto.settle(wager * mult - wager)) setTimeout(() => playRef.current(), 500);
 		}
-
-		gameRef.current?.dropBall(path);
 	};
 
-	const multipliersMap: Record<number, { value: string; color: string }[]> = {
-		8: [
-			{ value: '5.6x', color: 'bg-red-600' },    { value: '2.1x', color: 'bg-orange-500' },
-			{ value: '1.1x', color: 'bg-yellow-600' }, { value: '1x',   color: 'bg-green-600' },
-			{ value: '0.5x', color: 'bg-gray-600' },
-			{ value: '1x',   color: 'bg-green-600' },  { value: '1.1x', color: 'bg-yellow-600' },
-			{ value: '2.1x', color: 'bg-orange-500' }, { value: '5.6x', color: 'bg-red-600' },
-		],
-		10: [
-			{ value: '8.9x', color: 'bg-red-600' },    { value: '3x',   color: 'bg-orange-600' },
-			{ value: '1.4x', color: 'bg-orange-500' }, { value: '1.1x', color: 'bg-yellow-600' },
-			{ value: '1x',   color: 'bg-green-600' },  { value: '0.5x', color: 'bg-gray-600' },
-			{ value: '1x',   color: 'bg-green-600' },  { value: '1.1x', color: 'bg-yellow-600' },
-			{ value: '1.4x', color: 'bg-orange-500' }, { value: '3x',   color: 'bg-orange-600' },
-			{ value: '8.9x', color: 'bg-red-600' },
-		],
-		12: [
-			{ value: '10x',  color: 'bg-red-700' },    { value: '3x',   color: 'bg-orange-600' },
-			{ value: '1.6x', color: 'bg-orange-500' }, { value: '1.4x', color: 'bg-yellow-500' },
-			{ value: '1.1x', color: 'bg-yellow-600' }, { value: '1x',   color: 'bg-green-600' },
-			{ value: '0.5x', color: 'bg-gray-600' },
-			{ value: '1x',   color: 'bg-green-600' },  { value: '1.1x', color: 'bg-yellow-600' },
-			{ value: '1.4x', color: 'bg-yellow-500' }, { value: '1.6x', color: 'bg-orange-500' },
-			{ value: '3x',   color: 'bg-orange-600' }, { value: '10x',  color: 'bg-red-700' },
-		],
-		14: [
-			{ value: '7.1x', color: 'bg-red-600' },    { value: '4x',   color: 'bg-orange-600' },
-			{ value: '1.9x', color: 'bg-orange-500' }, { value: '1.4x', color: 'bg-yellow-500' },
-			{ value: '1.3x', color: 'bg-yellow-500' }, { value: '1.1x', color: 'bg-yellow-600' },
-			{ value: '1x',   color: 'bg-green-600' },  { value: '0.5x', color: 'bg-gray-600' },
-			{ value: '1x',   color: 'bg-green-600' },  { value: '1.1x', color: 'bg-yellow-600' },
-			{ value: '1.3x', color: 'bg-yellow-500' }, { value: '1.4x', color: 'bg-yellow-500' },
-			{ value: '1.9x', color: 'bg-orange-500' }, { value: '4x',   color: 'bg-orange-600' },
-			{ value: '7.1x', color: 'bg-red-600' },
-		],
-		16: [
-			{ value: '16x',  color: 'bg-red-700' },    { value: '9x',   color: 'bg-red-600' },
-			{ value: '2x',   color: 'bg-orange-600' }, { value: '1.4x', color: 'bg-orange-500' },
-			{ value: '1.4x', color: 'bg-orange-500' }, { value: '1.2x', color: 'bg-yellow-500' },
-			{ value: '1.1x', color: 'bg-yellow-600' }, { value: '1x',   color: 'bg-green-600' },
-			{ value: '0.5x', color: 'bg-gray-600' },
-			{ value: '1x',   color: 'bg-green-600' },  { value: '1.1x', color: 'bg-yellow-600' },
-			{ value: '1.2x', color: 'bg-yellow-500' }, { value: '1.4x', color: 'bg-orange-500' },
-			{ value: '1.4x', color: 'bg-orange-500' }, { value: '2x',   color: 'bg-orange-600' },
-			{ value: '9x',   color: 'bg-red-600' },    { value: '16x',  color: 'bg-red-700' },
-		],
+	const diffColors: Record<Difficulty, string> = {
+		easy: "text-hg-green",
+		medium: "text-hg-gold",
+		hard: "text-[#FF5A4D]",
 	};
 
-	const currentMultipliers = multipliersMap[rows] ?? multipliersMap[8];
+	const action =
+		betMode === "auto" ? (
+			auto.running ? (
+				<ActionButton
+					label="Stop autobet"
+					hint={`${auto.net >= 0 ? "+" : ""}${auto.net.toFixed(2)}`}
+					tone="red"
+					onClick={auto.stop}
+				/>
+			) : (
+				<ActionButton label="Start autobet" hint={wagerHint(betAmount)} tone="green" onClick={startAuto} />
+			)
+		) : (
+			<ActionButton
+				label={isBetting ? "Dropping…" : "Drop ball"}
+				hint={wagerHint(betAmount)}
+				tone="green"
+				onClick={handlePlaceBet}
+				disabled={isBetting}
+			/>
+		);
 
-	return (
-		<div className="flex flex-col min-h-screen bg-[#0F1115] text-white">
-			<GameNavbar />
+	const controls = (
+		<div className="custom-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
+			<div className="flex-none p-4 pb-0 lg:p-0">
+				<SegTabs value={betMode} onChange={setBetMode} options={["manual", "auto"] as const} />
+			</div>
+			<div className="flex flex-col gap-3.5 p-4 lg:gap-5 lg:p-5">
+				<BetAmountField value={betAmount} onChange={setBetAmount} disabled={isBetting || auto.running} />
 
-			{/* Main Content Area */}
-			<div className="w-full max-w-[1500px] mx-auto p-4 md:p-6 flex flex-col gap-6 flex-1">
-				{/* Top Section: Controls (Left) & Canvas (Right) */}
-				<div className="flex flex-col lg:flex-row gap-6 min-h-[500px] lg:h-[600px]">
-					{/* Left Panel - Betting Controls & Player List */}
-					<div className="w-full lg:w-[360px] bg-[#1A1D24] p-5 flex flex-col rounded-2xl border border-gray-800/50 shadow-xl overflow-y-auto custom-scrollbar">
-						{/* Betting Controls */}
-						<div className="flex-none mb-6">
-							{/* Manual/Auto Tabs */}
-							<div className="flex p-1 bg-[#101217] rounded-lg mb-6">
-								<button
-									onClick={() => setBetMode("manual")}
-									className={cn("flex-1 py-2.5 rounded-md text-sm font-semibold transition-all duration-200", betMode === "manual" ? "bg-[#252A36] text-white shadow-sm" : "text-gray-500 hover:text-gray-300")}
-								>
-									Manual
-								</button>
-								<button
-									onClick={() => setBetMode("auto")}
-									className={cn("flex-1 py-2.5 rounded-md text-sm font-semibold transition-all duration-200", betMode === "auto" ? "bg-[#252A36] text-white shadow-sm" : "text-gray-500 hover:text-gray-300")}
-								>
-									Auto
-								</button>
-							</div>
-
-							{/* Bet Amount Input */}
-							<div className="mb-4">
-								<div className="flex justify-between items-center mb-2">
-									<label className="text-sm font-medium text-gray-400">Bet amount</label>
-								</div>
-								<div className="flex items-center space-x-2 bg-[#252A36] rounded-lg p-1.5 border border-gray-700/50 focus-within:border-gray-500 transition-colors">
-									<div className="flex-1 relative flex items-center pl-3">
-										<div className="w-5 h-5 bg-blue-500/20 rounded-full flex items-center justify-center mr-2">
-											<div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-										</div>
-										<input
-											type="text"
-											value={betAmount}
-											onChange={(e) => setBetAmount(e.target.value)}
-											disabled={isBetting}
-											className="w-full bg-transparent text-white font-medium disabled:opacity-50 outline-none"
-										/>
-									</div>
-									<div className="flex space-x-1 pr-1">
-										<button onClick={handleHalfBet} disabled={isBetting} className="px-3 py-1.5 bg-[#1A1D24] rounded-md text-xs font-semibold text-gray-400 hover:text-white hover:bg-[#323945] transition-colors disabled:opacity-50">1/2</button>
-										<button onClick={handleDoubleBet} disabled={isBetting} className="px-3 py-1.5 bg-[#1A1D24] rounded-md text-xs font-semibold text-gray-400 hover:text-white hover:bg-[#323945] transition-colors disabled:opacity-50">2x</button>
-									</div>
-								</div>
-							</div>
-
-							{/* Difficulty */}
-							<div className="mb-4">
-								<label className="block text-sm font-medium text-gray-400 mb-2">Difficulty</label>
-								<div className="flex bg-[#252A36] rounded-xl p-1 border border-gray-700/50 relative">
-									<button
-										className={cn("flex-1 py-2 rounded-lg text-sm font-bold transition-all relative z-10", difficulty === "easy" ? "text-green-500" : "text-gray-400 hover:text-gray-300")}
-										onClick={() => setDifficulty("easy")}
-										disabled={isBetting}
-									>
-										Easy
-										{difficulty === "easy" && <div className="absolute inset-0 bg-green-500/10 rounded-lg -z-10 border border-green-500/30"></div>}
-									</button>
-									<button
-										className={cn("flex-1 py-2 rounded-lg text-sm font-bold transition-all relative z-10", difficulty === "medium" ? "text-yellow-500" : "text-gray-400 hover:text-gray-300")}
-										onClick={() => setDifficulty("medium")}
-										disabled={isBetting}
-									>
-										Medium
-										{difficulty === "medium" && <div className="absolute inset-0 bg-yellow-500/10 rounded-lg -z-10 border border-yellow-500/30"></div>}
-									</button>
-									<button
-										className={cn("flex-1 py-2 rounded-lg text-sm font-bold transition-all relative z-10", difficulty === "hard" ? "text-red-500" : "text-gray-400 hover:text-gray-300")}
-										onClick={() => setDifficulty("hard")}
-										disabled={isBetting}
-									>
-										Hard
-										{difficulty === "hard" && <div className="absolute inset-0 bg-red-500/10 rounded-lg -z-10 border border-red-500/30"></div>}
-									</button>
-								</div>
-							</div>
-
-							{/* Amount of Rows */}
-							<div className="mb-6">
-								<label className="block text-sm font-medium text-gray-400 mb-2">Amount of rows</label>
-								<div className="flex space-x-2">
-									{[8, 10, 12, 14, 16].map((row) => (
-										<button
-											key={row}
-											className={cn("flex-1 py-2 rounded-xl text-xs font-bold transition-all border disabled:opacity-50", rows === row ? "bg-blue-500/10 border-blue-500/50 text-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.15)]" : "bg-[#252A36] border-transparent text-gray-400 hover:bg-[#2A303C]")}
-											onClick={() => setRows(row)}
-											disabled={isBetting}
-										>
-											{row}
-										</button>
-									))}
-								</div>
-							</div>
-
+				{/* difficulty is a desktop refinement — the phone keeps the panel to one screen */}
+				<div className="hidden lg:block">
+					<FieldLabel>Difficulty</FieldLabel>
+					<div className="flex gap-2">
+						{(["easy", "medium", "hard"] as const).map((d) => (
 							<button
-								onClick={handlePlaceBet}
+								key={d}
+								onClick={() => {
+									setDifficulty(d);
+									playSound("select");
+								}}
 								disabled={isBetting}
-								className="w-full bg-green-500 hover:bg-green-400 text-[#101217] font-black py-4 rounded-xl text-lg transition-all shadow-green-500/20 hover:shadow-green-500/40 shadow-lg active:scale-[0.98] mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
+								className={cn(
+									"hg-pick flex-1 rounded-2xl py-3 font-display text-sm font-bold capitalize",
+									difficulty === d ? cn("border-2 border-current", diffColors[d]) : "text-[#9BA2AB]"
+								)}
 							>
-								{isBetting ? "Dropping..." : "Place Bet"}
+								{d}
 							</button>
-						</div>
-
-						{/* Divider */}
-						<div className="h-px bg-gray-800/50 my-2 flex-none"></div>
-
-						{/* Players List */}
-						<div className="flex-1 overflow-y-auto custom-scrollbar mt-4">
-							<PlayersList players={mockPlayers} />
-						</div>
-					</div>
-
-					{/* Right Panel - Plinko Game Visualization */}
-					<div className="flex-1 flex flex-col relative">
-						<div className="w-full h-full bg-[#1A1D24] rounded-2xl relative overflow-hidden border border-gray-800/50 shadow-2xl bg-gradient-to-br from-[#1A1D24] to-[#12141A]">
-						
-						{/* Top Section */}
-						<div className="absolute top-6 left-6 right-6 flex justify-between items-center z-10 pointer-events-none">
-							<div className="text-white text-sm font-mono">03498945</div>
-							{lastResult && (
-								<div className="px-4 py-2 bg-green-500/90 rounded-lg text-white text-sm font-bold animate-pulse">
-									Landed: {lastResult.multiplier}
-								</div>
-							)}
-							<button className="flex items-center space-x-2 px-4 py-2 bg-neutral-800/80 rounded-md text-white text-sm pointer-events-auto hover:bg-neutral-700 transition">
-								<svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-									<path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z" />
-								</svg>
-								<span>Statistics</span>
-							</button>
-						</div>
-
-						{/* Plinko Board - Central Area */}
-						<GameCanvas onSceneInit={handleSceneInit} cameraType="orthographic" className="absolute inset-0" />
-
-						{/* Bottom Multipliers Overlay */}
-						<div className="absolute bottom-4 left-0 right-0 flex justify-center space-x-1 px-10 pointer-events-none z-10">
-							{currentMultipliers.map((multiplier, index) => (
-								<div
-									key={index}
-									className={`flex-1 flex items-center justify-center py-2 rounded text-xs font-bold text-black border border-black/20 shadow-lg ${multiplier.color}`}
-								>
-									{multiplier.value}
-								</div>
-							))}
-						</div>
+						))}
 					</div>
 				</div>
-			</div>
 
-			{/* Bottom Section: Bets List */}
-			<div className="w-full max-w-[1500px] mx-auto px-4 md:px-6 pb-6 mt-4">
-				<BetsList bets={mockBets} />
+				<div>
+					<FieldLabel>Rows</FieldLabel>
+					<div className="flex gap-2">
+						{[8, 10, 12, 14, 16].map((row) => (
+							<button
+								key={row}
+								disabled={isBetting || auto.running}
+								onClick={() => {
+									setRows(row);
+									playSound("select");
+								}}
+								className={cn(
+									"hg-pick relative grid h-12 flex-1 place-items-center lg:h-[54px]",
+									rows === row && "border-2 border-hg-gold bg-hg-gold/10"
+								)}
+							>
+								<span className="hg-num font-display text-[15px] font-bold text-hg-text lg:text-[17px]">{row}</span>
+							</button>
+						))}
+					</div>
+				</div>
+
+				{betMode === "auto" && <AutoBetPanel auto={auto} />}
+
+				<div className="hidden lg:block">
+					<div className="mb-2 h-px bg-hg-line" />
+					<PlayersList players={mockPlayers} />
+				</div>
 			</div>
 		</div>
-		</div>
+	);
+
+	return (
+		<GameShell
+			title="Plinko"
+			note="Drop the ball · up to 16×"
+			historyChips={history}
+			arenaHeight="h-[320px]"
+			arena={
+				<PlinkoArena
+					rows={rows}
+					buckets={buckets}
+					path={path}
+					dropKey={dropKey}
+					onLanded={handleLanded}
+					onPeg={() => playSound("land")}
+				/>
+			}
+			controls={controls}
+			action={action}
+			bets={mockBets}
+		/>
 	);
 };
 

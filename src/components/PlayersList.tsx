@@ -18,8 +18,8 @@ const PlayersList: React.FC<PlayersListProps> = ({ players }) => {
   return (
     <div className="flex-1 mt-6">
       <div className="flex justify-between items-end mb-4 px-1">
-        <h3 className="text-lg font-bold text-white tracking-tight">{players.length} players</h3>
-        <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">Live</span>
+        <h3 className="font-display text-lg font-bold tracking-tight text-hg-text">{players.length} players</h3>
+        <span className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-hg-muted"><span className="hg-blink h-1.5 w-1.5 rounded-full bg-hg-green" />Live</span>
       </div>
       
       <div className="space-y-1">
@@ -41,12 +41,12 @@ const PlayersList: React.FC<PlayersListProps> = ({ players }) => {
             </div>
             
             <div className="flex items-center space-x-4">
-              <span className="text-sm font-semibold text-gray-400 group-hover:text-gray-300 transition-colors">{player.multiplier}</span>
-              <div className="flex items-center space-x-1.5 min-w-[70px] justify-end">
-                <div className="w-4 h-4 bg-blue-500/20 rounded-full flex items-center justify-center shrink-0">
-                  <div className="w-2.5 h-2.5 bg-blue-500 rounded-full shadow-[0_0_5px_rgba(59,130,246,0.5)]"></div>
+              <span className="hg-num text-sm font-semibold text-hg-muted transition-colors group-hover:text-hg-text">{player.multiplier}</span>
+              <div className="flex min-w-[70px] items-center justify-end space-x-1.5">
+                <div className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full">
+                  <div className="h-2.5 w-2.5 rounded-full bg-[radial-gradient(circle_at_34%_30%,#FFE98A,#E8A400_62%,#8A6000)]"></div>
                 </div>
-                <span className="text-sm font-mono font-medium text-white tracking-tight">{player.bet}</span>
+                <span className="hg-num text-sm font-medium tracking-tight text-hg-text">{player.bet}</span>
               </div>
             </div>
           </div>

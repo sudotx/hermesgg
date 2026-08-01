@@ -1,28 +1,55 @@
+import { Link } from "react-router-dom";
+import ConnectWallet from "./ConnectWallet";
 
 const NavBar = () => {
 	return (
-		<nav className="bg-neutral-900 flex items-center justify-between h-10 font-normal line px-14 mt-2 mb-2 leading-7 text-sm font-sans">
-			{/* Logo - Left side */}
-			<div className="flex items-center">
-				<div className="w-10 h-10 rounded-xl flex items-center justify-center transition-transform duration-200 hover:scale-110 hover:rotate-6 cursor-pointer">
-					<img src="https://res.cloudinary.com/dma1c8i6n/image/upload/v1753573580/image_xxi7cr.png" alt="" />
-				</div>
-			</div>
+		<nav className="mx-auto flex max-w-[1600px] items-center justify-between gap-8 px-6 py-[18px] md:px-10">
+			{/* Logo */}
+			<Link to="/" className="flex items-center gap-3">
+				<span className="grid h-11 w-11 place-items-center overflow-hidden rounded-xl bg-hg-gold">
+					<img
+						src="/assets/hermes-head.png"
+						alt="Hermes"
+						className="h-[34px] w-[34px] object-contain"
+					/>
+				</span>
+			</Link>
 
-			{/* Navigation items - Right side */}
-			<div className="flex items-center gap-7">
-				{/* Menu links */}
-				<ul className="flex gap-7 list-none m-0 p-0 text-[15px] font-normal items-center">
-					<li className="text-[#FFD600] font-bold cursor-pointer transition-all duration-200 hover:scale-105 hover:text-yellow-300">About Us</li>
-					<li className="text-white font-medium cursor-pointer transition-all duration-200 hover:scale-105 hover:text-[#2FFF8A]">Inhouse Games</li>
-					<li className="text-white font-medium cursor-pointer transition-all duration-200 hover:scale-105 hover:text-[#2FFF8A]"><a href="https://hermesgames.gitbook.io/hermes-games/" target="_blank" rel="noopener noreferrer">Documentation</a></li>
-					<li className="text-white font-medium cursor-pointer transition-all duration-200 hover:scale-105 hover:text-[#2FFF8A]"><a href="https://medium.com/@hermesonwmc" target="_blank" rel="noopener noreferrer">Medium</a></li>
+			{/* Right side */}
+			<div className="flex items-center gap-6 md:gap-8">
+				<ul className="hidden list-none items-center gap-8 p-0 md:flex">
+					<li>
+						<a href="#about" className="font-sans text-[15px] font-bold text-hg-gold transition-colors hover:text-hg-gold-hover">
+							About Us
+						</a>
+					</li>
+					<li>
+						<a href="#games" className="font-sans text-[15px] font-medium text-hg-text transition-colors hover:text-hg-green">
+							Inhouse Games
+						</a>
+					</li>
+					<li>
+						<a
+							href="https://hermesgames.gitbook.io/hermes-games/"
+							target="_blank"
+							rel="noopener noreferrer"
+							className="font-sans text-[15px] font-medium text-hg-text transition-colors hover:text-hg-green"
+						>
+							Documentation
+						</a>
+					</li>
+					<li>
+						<a
+							href="https://medium.com/@hermesonwmc"
+							target="_blank"
+							rel="noopener noreferrer"
+							className="font-sans text-[15px] font-medium text-hg-text transition-colors hover:text-hg-green"
+						>
+							Medium
+						</a>
+					</li>
 				</ul>
-
-				{/* Join Now Button */}
-				<button className="bg-[#2FFF8A] text-[#10151A] border-none rounded-full px-6 py-1.5 font-bold text-[15px] cursor-pointer shadow-md transition-all duration-200 hover:scale-105">
-					Mint NFT
-				</button>
+				<ConnectWallet />
 			</div>
 		</nav>
 	);

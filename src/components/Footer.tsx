@@ -8,7 +8,9 @@ const Footer = () => {
 					{/* Leftmost Section - Brand Identity & Socials */}
 					<div className="col-span-1 mr-20">
 						{/* Logo */}
-						<img src="https://res.cloudinary.com/dma1c8i6n/image/upload/v1753573580/image_xxi7cr.png" alt="" className="mb-4" />
+						<span className="mb-4 grid h-[52px] w-[52px] place-items-center overflow-hidden rounded-[14px] bg-hg-gold">
+							<img src="/assets/hermes-head.png" alt="Hermes" className="h-10 w-10 object-contain" />
+						</span>
 
 						{/* Description */}
 						<p className="text-gray-400 text-sm leading-relaxed mb-8">
@@ -61,7 +63,7 @@ const Footer = () => {
 						<div className="grid grid-cols-1 gap-x-8 gap-y-3">
 							<a href="/app/crash" className="block text-gray-400 hover:text-white transition-colors cursor-pointer">Crash</a>
 							<a href="/app/dice" className="block text-gray-400 hover:text-white transition-colors cursor-pointer">Dice</a>
-							<a href="/app/roulette" className="block text-gray-400 hover:text-white transition-colors cursor-pointer">Plinko</a>
+							<a href="/app/plinko" className="block text-gray-400 hover:text-white transition-colors cursor-pointer">Plinko</a>
 							<a href="/app/coin-flip" className="block text-gray-400 hover:text-white transition-colors cursor-pointer">Coin Flip</a>
 							<a href="/app/roulette" className="block text-gray-400 hover:text-white transition-colors cursor-pointer">Roulette</a>
 							<a href="/app/mines" className="block text-gray-400 hover:text-white transition-colors cursor-pointer">Mines</a>
