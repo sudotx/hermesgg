@@ -1,7 +1,8 @@
 interface CoinFlipArenaProps {
 	/** cumulative rotation in degrees; even multiples of 360 land on heads, +180 lands on tails */
 	rotation: number;
-	flipping: boolean;
+	/** how long the coin takes to reach `rotation` — 0 snaps without animating */
+	spinMs: number;
 	faceText: string;
 	subText: string;
 }
@@ -16,7 +17,7 @@ const faceBase: React.CSSProperties = {
 	boxShadow: "inset 0 0 0 7px rgba(0,0,0,.1),0 18px 34px rgba(0,0,0,.5)",
 };
 
-export default function CoinFlipArena({ rotation, flipping, faceText, subText }: CoinFlipArenaProps) {
+export default function CoinFlipArena({ rotation, spinMs, faceText, subText }: CoinFlipArenaProps) {
 	return (
 		<div className="absolute inset-0 grid place-items-center">
 			{/* Table + felt mat */}
@@ -33,7 +34,7 @@ export default function CoinFlipArena({ rotation, flipping, faceText, subText }:
 						style={{
 							transformStyle: "preserve-3d",
 							transform: `rotateX(${rotation}deg)`,
-							transition: flipping ? "transform 2s cubic-bezier(.2,.7,.2,1)" : "none",
+							transition: spinMs ? `transform ${spinMs}ms cubic-bezier(.2,.7,.2,1)` : "none",
 						}}
 					>
 						{/* Heads */}

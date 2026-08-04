@@ -29,37 +29,64 @@ const mockBets = [
 ];
 
 const PAYOUT = 1.98;
+const FLIP_MS = 2000;
+const PICK_MS = 520;
+
+type Side = "heads" | "tails";
+
+/** Rotation that shows `face`, always reached by turning forwards from `from`. */
+const spinTo = (from: number, face: Side) => {
+	const target = face === "tails" ? 180 : 0;
+	const next = Math.ceil((from - target) / 360) * 360 + target;
+	// re-picking the side already showing still earns a full turn, so the tap
+	// always produces movement
+	return next > from ? next : next + 360;
+};
 
 const CoinFlip = () => {
 	const [betMode, setBetMode] = useState<"manual" | "auto">("manual");
 	const [betAmount, setBetAmount] = useState("10.00");
-	const [side, setSide] = useState<"heads" | "tails">("heads");
+	const [side, setSide] = useState<Side>("heads");
 	const [isFlipping, setIsFlipping] = useState(false);
 	const [rotation, setRotation] = useState(0);
-	const [result, setResult] = useState<"heads" | "tails" | null>("heads");
+	const [spinMs, setSpinMs] = useState(0);
 	const [won, setWon] = useState<boolean | null>(null);
 	const [history, setHistory] = useState<HistoryChip[]>([]);
 	const rotationRef = useRef(0);
+
+	// the coin itself is the source of truth for which face is up
+	const shownFace: Side = ((rotation % 360) + 360) % 360 === 180 ? "tails" : "heads";
 
 	const auto = useAutoBet();
 	const autoRunning = useRef(false);
 	autoRunning.current = auto.running;
 	const playRef = useRef<() => void>(() => {});
 
+	/** Call a side and spin the coin over to it right away. */
+	const chooseSide = (next: Side) => {
+		if (isFlipping || auto.running) return;
+		setSide(next);
+		playSound("select");
+		const final = spinTo(rotationRef.current, next);
+		rotationRef.current = final;
+		setSpinMs(PICK_MS);
+		setRotation(final);
+		setWon(null);
+	};
+
 	const handleFlip = () => {
 		if (isFlipping) return;
 		playSound("flip");
-		const outcome: "heads" | "tails" = Math.random() < 0.5 ? "heads" : "tails";
+		const outcome: Side = Math.random() < 0.5 ? "heads" : "tails";
 		const base = Math.ceil(rotationRef.current / 360) * 360 + 5 * 360;
 		const final = base + (outcome === "tails" ? 180 : 0);
 		rotationRef.current = final;
+		setSpinMs(FLIP_MS);
 		setRotation(final);
-		setResult(null);
 		setWon(null);
 		setIsFlipping(true);
 		setTimeout(() => {
 			setIsFlipping(false);
-			setResult(outcome);
 			const w = outcome === side;
 			setWon(w);
 			playSound(w ? "win" : "lose");
@@ -69,7 +96,7 @@ const CoinFlip = () => {
 				const wager = parseFloat(betAmount || "0");
 				if (auto.settle(w ? wager * (PAYOUT - 1) : -wager)) setTimeout(() => playRef.current(), 650);
 			}
-		}, 2000);
+		}, FLIP_MS);
 	};
 	playRef.current = handleFlip;
 
@@ -80,8 +107,8 @@ const CoinFlip = () => {
 	};
 
 	const payout = (parseFloat(betAmount || "0") * PAYOUT).toFixed(2);
-	const faceText = isFlipping ? "Flipping…" : result ? (result === "heads" ? "Heads" : "Tails") : "Ready";
-	const subText = isFlipping ? "Good luck" : won === null ? "Call it in the air" : won ? "You won!" : "No win";
+	const faceText = isFlipping ? "Flipping…" : shownFace === "heads" ? "Heads" : "Tails";
+	const subText = isFlipping ? "Good luck" : won === null ? "Your call" : won ? "You won!" : "No win";
 
 	const action =
 		betMode === "auto" ? (
@@ -111,10 +138,7 @@ const CoinFlip = () => {
 					<FieldLabel>Your call</FieldLabel>
 					<div className="flex gap-2.5">
 						<button
-							onClick={() => {
-								setSide("heads");
-								playSound("select");
-							}}
+							onClick={() => chooseSide("heads")}
 							disabled={isFlipping || auto.running}
 							className={cn(
 								"hg-pick relative flex flex-1 items-center gap-2.5 p-3 lg:gap-3 lg:p-4",
@@ -125,10 +149,7 @@ const CoinFlip = () => {
 							<span className="font-display text-[15px] font-bold text-hg-text lg:text-base">Heads</span>
 						</button>
 						<button
-							onClick={() => {
-								setSide("tails");
-								playSound("select");
-							}}
+							onClick={() => chooseSide("tails")}
 							disabled={isFlipping || auto.running}
 							className={cn(
 								"hg-pick relative flex flex-1 items-center gap-2.5 p-3 lg:gap-3 lg:p-4",
@@ -158,7 +179,7 @@ const CoinFlip = () => {
 			title="Coin Flip"
 			note="Call it in the air · 1.98× on a win"
 			historyChips={history}
-			arena={<CoinFlipArena rotation={rotation} flipping={isFlipping} faceText={faceText} subText={subText} />}
+			arena={<CoinFlipArena rotation={rotation} spinMs={spinMs} faceText={faceText} subText={subText} />}
 			controls={controls}
 			action={action}
 			bets={mockBets}
