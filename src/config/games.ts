@@ -1,5 +1,9 @@
-/** Native token of the configured chain (Sepolia). Swap when the app moves chains. */
-export const TOKEN_SYMBOL = "ETH";
+/**
+ * Wagering token. WMTX is the house token on WMChain (WMC is the chain, not the
+ * currency). Note the app currently connects to Sepolia, so the balance chip in
+ * the header still reports whatever native symbol the connected chain returns.
+ */
+export const TOKEN_SYMBOL = "WMTX";
 
 /** Formats a wager for an action-button hint, e.g. "10.00 ETH". */
 export const wagerHint = (amount: string) => `${amount} ${TOKEN_SYMBOL}`;
@@ -54,5 +58,11 @@ export const GAMES: GameMeta[] = [
 		image:
 			"https://res.cloudinary.com/dma1c8i6n/image/upload/v1754055267/20250711_0454_Suspenseful_Mines_Game_Moment_simple_compose_01jz_xts5zy.png",
 		meta: "99% · up to 24 gems",
+	},
+	{
+		slug: "chicken-road",
+		title: "Chicken Road",
+		image: "/assets/chicken-road.png",
+		meta: "98% · up to 300×",
 	},
 ];
