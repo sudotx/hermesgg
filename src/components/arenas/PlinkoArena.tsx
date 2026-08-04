@@ -21,6 +21,8 @@ interface PlinkoArenaProps {
 const W = 520;
 const BOARD_H = 360;
 const TOP_Y = 22;
+/** how long the ball spends clearing each peg row */
+const MS_PER_ROW = 150;
 
 export default function PlinkoArena({ rows, buckets, path, dropKey, onLanded, onPeg }: PlinkoArenaProps) {
 	const R = rows;
@@ -57,44 +59,72 @@ export default function PlinkoArena({ rows, buckets, path, dropKey, onLanded, on
 
 	const [ball, setBall] = useState<{ x: number; y: number } | null>(null);
 	const [activeBucket, setActiveBucket] = useState(-1);
-	const rafRef = useRef<number | null>(null);
+
+	/**
+	 * A drop owns a snapshot of its own path and target, so nothing that happens
+	 * mid-flight — a row change, a re-render, a throw out of a sound call — can
+	 * leave the ball hanging with the round still marked as running.
+	 */
+	const dropRef = useRef<{
+		start: number;
+		wps: { x: number; y: number }[];
+		bucket: number;
+		seg: number;
+		landed: boolean;
+	} | null>(null);
+
+	// callbacks are read through refs so the loop below never needs restarting
+	const onPegRef = useRef(onPeg);
+	onPegRef.current = onPeg;
+	const onLandedRef = useRef(onLanded);
+	onLandedRef.current = onLanded;
 
 	useEffect(() => {
 		if (!dropKey || waypoints.length < 2) return;
 		setActiveBucket(-1);
-		const start = performance.now();
-		const perSeg = 150; // ms per row
-		const total = perSeg * (waypoints.length - 1);
-
-		let lastSeg = -1;
-		const tick = (now: number) => {
-			const t = Math.min(1, (now - start) / total);
-			const seg = Math.min(waypoints.length - 2, Math.floor(t * (waypoints.length - 1)));
-			const localT = t * (waypoints.length - 1) - seg;
-			if (seg !== lastSeg) {
-				lastSeg = seg;
-				onPeg?.();
-			}
-			const a = waypoints[seg];
-			const b = waypoints[seg + 1];
-			// ease within a row, add a little bounce on x
-			const x = a.x + (b.x - a.x) * localT;
-			const y = a.y + (b.y - a.y) * (localT * localT);
-			setBall({ x, y });
-			if (t < 1) {
-				rafRef.current = requestAnimationFrame(tick);
-			} else {
-				setBall({ x: b.x, y: b.y });
-				setActiveBucket(landedBucket);
-				onLanded?.(landedBucket);
-			}
-		};
-		rafRef.current = requestAnimationFrame(tick);
-		return () => {
-			if (rafRef.current) cancelAnimationFrame(rafRef.current);
-		};
+		dropRef.current = { start: performance.now(), wps: waypoints, bucket: landedBucket, seg: -1, landed: false };
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [dropKey]);
+
+	// One loop for the lifetime of the arena — it is never cancelled part-way
+	// through a drop, which is what used to strand the ball on "Dropping…".
+	useEffect(() => {
+		let raf = 0;
+		const loop = () => {
+			const d = dropRef.current;
+			if (d && !d.landed) {
+				const segs = d.wps.length - 1;
+				const t = Math.min(1, (performance.now() - d.start) / (MS_PER_ROW * segs));
+				const seg = Math.min(segs - 1, Math.floor(t * segs));
+				const localT = t * segs - seg;
+				if (seg !== d.seg) {
+					d.seg = seg;
+					try {
+						onPegRef.current?.();
+					} catch {
+						/* a peg tick is cosmetic — never let it stop the ball */
+					}
+				}
+				const a = d.wps[seg];
+				const b = d.wps[seg + 1];
+				// ease within a row so the ball accelerates as it falls
+				setBall({ x: a.x + (b.x - a.x) * localT, y: a.y + (b.y - a.y) * localT * localT });
+				if (t >= 1) {
+					d.landed = true;
+					setBall({ x: b.x, y: b.y });
+					setActiveBucket(d.bucket);
+					try {
+						onLandedRef.current?.(d.bucket);
+					} catch {
+						/* settle the round regardless */
+					}
+				}
+			}
+			raf = requestAnimationFrame(loop);
+		};
+		raf = requestAnimationFrame(loop);
+		return () => cancelAnimationFrame(raf);
+	}, []);
 
 	return (
 		<div className="absolute inset-0 grid place-items-center overflow-hidden">
