@@ -12,7 +12,7 @@ import { sepolia } from 'viem/chains';
 import { AppLayout } from './components';
 import { config as appConfig } from './config';
 import { queryClient } from "./config/queryClient";
-import { CoinFlip, ComingSoon, Crash, Dice, Home, Lobby, Mines, NotFound, Plinko, Roulette, Wallet } from './pages';
+import { ChickenRoad, CoinFlip, ComingSoon, Crash, Dice, Home, Lobby, Mines, NotFound, Plinko, Roulette, Wallet } from './pages';
 
 const wagmiConfig = getDefaultConfig({
   appName: appConfig.appName,
@@ -42,6 +42,7 @@ function App() {
                   <Route path="plinko" element={<Plinko />} />
                   <Route path="roulette" element={<Roulette />} />
                   <Route path="dice" element={<Dice />} />
+                  <Route path="chicken-road" element={<ChickenRoad />} />
                   <Route path="stake" element={<ComingSoon />} />
                 </Route>
                 <Route path="*" element={<NotFound />} />

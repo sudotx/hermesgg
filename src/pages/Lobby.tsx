@@ -13,7 +13,7 @@ const stats = [
 const Lobby = () => {
 	return (
 		<div className="flex min-h-full flex-col bg-hg-bg text-hg-text">
-			<GameNavbar brand title="Lobby" note="Six originals. Instant settlement." />
+			<GameNavbar brand title="Lobby" note={`${GAMES.length} originals. Instant settlement.`} />
 
 			<div className="p-4 lg:mx-auto lg:w-full lg:max-w-[1500px] lg:p-6">
 				{/* Stats */}

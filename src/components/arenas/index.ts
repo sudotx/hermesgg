@@ -1,4 +1,5 @@
 export { default as CrashArena } from "./CrashArena";
+export { default as ChickenRoadArena } from "./ChickenRoadArena";
 export { default as CoinFlipArena } from "./CoinFlipArena";
 export { default as DiceArena } from "./DiceArena";
 export { default as MinesArena } from "./MinesArena";

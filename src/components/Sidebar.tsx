@@ -1,4 +1,5 @@
 import {
+	Bird,
 	Bomb,
 	CircleDollarSign,
 	Dice5,
@@ -22,6 +23,7 @@ const games = [
 	{ name: "Dice", href: "/app/dice", icon: Dice5 },
 	{ name: "Coin Flip", href: "/app/coin-flip", icon: CircleDollarSign },
 	{ name: "Mines", href: "/app/mines", icon: Bomb },
+	{ name: "Chicken Road", href: "/app/chicken-road", icon: Bird },
 ];
 
 const secondary = [
